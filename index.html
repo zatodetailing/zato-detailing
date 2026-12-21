@@ -31,6 +31,9 @@
             }
         }
     </script>
+    <!-- Firebase SDK (compat para integración directa con el script actual) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
         body { background-color: #0A0A0B; color: #F5F5F7; font-family: 'Montserrat', sans-serif; }
         .glass { background: rgba(20, 20, 22, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
@@ -833,6 +836,9 @@
         }
         function saveData(key, value) {
             try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+            if (window.zatoCloudSave) {
+                window.zatoCloudSave(key, value);
+            }
         }
         function formatARS(num) {
             return '$' + Number(num || 0).toLocaleString('es-AR');
@@ -2077,6 +2083,77 @@
                 renderAdminSystem();
                 showToast('Administrador agregado.');
             };
+        });
+    </script>
+
+    <!-- Firebase Firestore Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpyfCviOJa2GAbHq59RIHiJzX6bySJqBQ",
+            authDomain: "zato-detailing.firebaseapp.com",
+            projectId: "zato-detailing",
+            storageBucket: "zato-detailing.firebasestorage.app",
+            messagingSenderId: "537477693377",
+            appId: "1:537477693377:web:e67a4f7fa3db408c987940"
+        };
+
+        const fbApp = initializeApp(firebaseConfig);
+        const db = getFirestore(fbApp);
+
+        const CLOUD_MAP = {
+            [STORAGE_KEYS.products]: 'products',
+            [STORAGE_KEYS.users]: 'users',
+            [STORAGE_KEYS.orders]: 'orders',
+            [STORAGE_KEYS.admins]: 'admins',
+            [STORAGE_KEYS.config]: 'config',
+            [STORAGE_KEYS.sections]: 'sections'
+        };
+
+        window.zatoCloudSave = async (key, value) => {
+            const docKey = CLOUD_MAP[key];
+            if (!docKey) return;
+            try {
+                await setDoc(doc(db, 'zato_store', docKey), { payload: JSON.stringify(value), updatedAt: Date.now() });
+            } catch (err) {
+                console.warn('No se pudo guardar en Firebase:', err);
+            }
+        };
+
+        function subscribeCloud(storageKey, docKey, onData) {
+            onSnapshot(doc(db, 'zato_store', docKey), (snap) => {
+                if (!snap.exists()) return;
+                const raw = snap.data()?.payload;
+                if (!raw) return;
+                try {
+                    const parsed = JSON.parse(raw);
+                    onData(parsed);
+                    try { localStorage.setItem(storageKey, raw); } catch {}
+                } catch (e) {}
+            }, (err) => {
+                console.warn('Error escuchando Firebase (' + docKey + '):', err);
+            });
+        }
+
+        subscribeCloud(STORAGE_KEYS.products, 'products', (val) => {
+            if (Array.isArray(val)) { products = val; populateCategories(); renderCatalog(); if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem(); }
+        });
+        subscribeCloud(STORAGE_KEYS.users, 'users', (val) => {
+            if (Array.isArray(val)) { users = val; renderAccountModal(); renderCart(); }
+        });
+        subscribeCloud(STORAGE_KEYS.orders, 'orders', (val) => {
+            if (Array.isArray(val)) { orders = val; if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem(); if (!document.getElementById('my-orders-modal').classList.contains('hidden')) renderMyOrdersModal(); }
+        });
+        subscribeCloud(STORAGE_KEYS.admins, 'admins', (val) => {
+            if (Array.isArray(val)) { adminEmails = val; refreshHeaderAuth(); }
+        });
+        subscribeCloud(STORAGE_KEYS.config, 'config', (val) => {
+            if (val && typeof val === 'object') { siteConfig = { ...DEFAULT_SITE_CONFIG, ...val }; applySiteConfig(); renderCart(); }
+        });
+        subscribeCloud(STORAGE_KEYS.sections, 'sections', (val) => {
+            if (Array.isArray(val)) { sections = val; populateCategories(); }
         });
     </script>
 </body>
