@@ -836,7 +836,8 @@
         }
         function saveData(key, value) {
             try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-            if (window.zatoCloudSave) {
+            // Puente hacia Firebase Firestore (si está conectado)
+            if (window.zatoCloudSave && key !== STORAGE_KEYS.session && key !== STORAGE_KEYS.cart) {
                 window.zatoCloudSave(key, value);
             }
         }
@@ -859,6 +860,32 @@
         let cart = loadData(STORAGE_KEYS.cart, []);
         let siteConfig = { ...DEFAULT_SITE_CONFIG, ...loadData(STORAGE_KEYS.config, {}) };
         let sections = loadData(STORAGE_KEYS.sections, []);
+
+        // Puente global para sincronizar con el módulo de Firebase Firestore
+        window.zatoCloudSync = {
+            keys: STORAGE_KEYS,
+            applyRemote(key, value) {
+                if (value === undefined || value === null) return;
+                if (key === STORAGE_KEYS.products && Array.isArray(value)) products = value;
+                if (key === STORAGE_KEYS.users && Array.isArray(value)) users = value;
+                if (key === STORAGE_KEYS.orders && Array.isArray(value)) orders = value;
+                if (key === STORAGE_KEYS.admins && Array.isArray(value)) adminEmails = value;
+                if (key === STORAGE_KEYS.sections && Array.isArray(value)) sections = value;
+                if (key === STORAGE_KEYS.config && typeof value === 'object') {
+                    siteConfig = { ...DEFAULT_SITE_CONFIG, ...value };
+                }
+                try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+                applySiteConfig();
+                populateCategories();
+                refreshHeaderAuth();
+                renderCatalog();
+                renderCart();
+                const adminModal = document.getElementById('admin-modal');
+                if (adminModal && !adminModal.classList.contains('hidden')) {
+                    renderAdminSystem();
+                }
+            }
+        };
 
         let cardSlideIndex = {};
         let detailSlideIndex = 0;
@@ -2085,37 +2112,96 @@
             };
         });
 
-        // Puente global para sincronizar con el módulo de Firebase
-        window.ZATO_STORAGE_KEYS = STORAGE_KEYS;
-        window.applyCloudData = (docKey, val) => {
-            if (docKey === 'products' && Array.isArray(val)) {
-                products = val;
-                populateCategories();
-                renderCatalog();
-                if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-            } else if (docKey === 'users' && Array.isArray(val)) {
-                users = val;
-                renderAccountModal();
-                renderCart();
-            } else if (docKey === 'orders' && Array.isArray(val)) {
-                orders = val;
-                if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                if (!document.getElementById('my-orders-modal').classList.contains('hidden')) renderMyOrdersModal();
-            } else if (docKey === 'admins' && Array.isArray(val)) {
-                adminEmails = val;
-                refreshHeaderAuth();
-            } else if (docKey === 'config' && val && typeof val === 'object') {
-                siteConfig = { ...DEFAULT_SITE_CONFIG, ...val };
-                applySiteConfig();
-                renderCart();
-            } else if (docKey === 'sections' && Array.isArray(val)) {
-                sections = val;
-                populateCategories();
+        // Puente global para sincronizar con Firebase Firestore (evita errores de ámbito con <script type="module">)
+        window.zatoCloudBridge = {
+            keys: STORAGE_KEYS,
+            applyRemoteData(key, value) {
+                try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+                if (key === STORAGE_KEYS.products && Array.isArray(value)) {
+                    products = value;
+                    populateCategories();
+                    renderCatalog();
+                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
+                } else if (key === STORAGE_KEYS.users && Array.isArray(value)) {
+                    users = value;
+                    renderAccountModal();
+                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
+                } else if (key === STORAGE_KEYS.orders && Array.isArray(value)) {
+                    orders = value;
+                    if (!document.getElementById('my-orders-modal').classList.contains('hidden')) renderMyOrdersModal();
+                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
+                } else if (key === STORAGE_KEYS.admins && Array.isArray(value)) {
+                    adminEmails = value;
+                    refreshHeaderAuth();
+                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
+                } else if (key === STORAGE_KEYS.config && value && typeof value === 'object') {
+                    siteConfig = { ...DEFAULT_SITE_CONFIG, ...value };
+                    applySiteConfig();
+                    renderCart();
+                } else if (key === STORAGE_KEYS.sections && Array.isArray(value)) {
+                    sections = value;
+                    populateCategories();
+                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
+                }
             }
         };
     </script>
 
-    <!-- Firebase Firestore Sync -->
+    <!-- Firebase Firestore Real-Time Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpyfCviOJa2GAbHq59RIHiJzX6bySJqBQ",
+            authDomain: "zato-detailing.firebaseapp.com",
+            projectId: "zato-detailing",
+            storageBucket: "zato-detailing.firebasestorage.app",
+            messagingSenderId: "537477693377",
+            appId: "1:537477693377:web:e67a4f7fa3db408c987940"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const bridge = window.zatoCloudBridge;
+        const syncKeys = [
+            bridge.keys.products,
+            bridge.keys.users,
+            bridge.keys.orders,
+            bridge.keys.admins,
+            bridge.keys.config,
+            bridge.keys.sections
+        ];
+
+        let applyingRemote = false;
+
+        window.zatoCloudSave = async (key, value) => {
+            if (applyingRemote || !syncKeys.includes(key)) return;
+            try {
+                await setDoc(doc(db, "zato_store", key), { data: value, updatedAt: Date.now() });
+            } catch (err) {
+                console.error("Error guardando en Firebase:", err);
+            }
+        };
+
+        syncKeys.forEach((key) => {
+            onSnapshot(doc(db, "zato_store", key), (snap) => {
+                if (!snap.exists()) return;
+                const payload = snap.data();
+                if (!payload || payload.data === undefined) return;
+                applyingRemote = true;
+                try {
+                    bridge.applyRemoteData(key, payload.data);
+                } finally {
+                    applyingRemote = false;
+                }
+            }, (err) => {
+                console.error("Error escuchando Firebase:", err);
+            });
+        });
+    </script>
+
+    <!-- Conexión en tiempo real con Firebase Firestore -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -2129,53 +2215,53 @@
             appId: "1:537477693377:web:e67a4f7fa3db408c987940"
         };
 
-        const fbApp = initializeApp(firebaseConfig);
-        const db = getFirestore(fbApp);
-        const KEYS = window.ZATO_STORAGE_KEYS;
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const keys = window.zatoCloudSync.keys;
 
         const CLOUD_MAP = {
-            [KEYS.products]: 'products',
-            [KEYS.users]: 'users',
-            [KEYS.orders]: 'orders',
-            [KEYS.admins]: 'admins',
-            [KEYS.config]: 'config',
-            [KEYS.sections]: 'sections'
+            [keys.products]: 'products',
+            [keys.users]: 'users',
+            [keys.orders]: 'orders',
+            [keys.admins]: 'admins',
+            [keys.config]: 'config',
+            [keys.sections]: 'sections'
         };
 
-        window.zatoCloudSave = async (key, value) => {
-            const docKey = CLOUD_MAP[key];
-            if (!docKey) return;
+        // Guardar en Firestore cada vez que se ejecuta saveData()
+        window.zatoCloudSave = async (localKey, value) => {
+            const docName = CLOUD_MAP[localKey];
+            if (!docName) return;
             try {
-                await setDoc(doc(db, 'zato_store', docKey), { payload: JSON.stringify(value), updatedAt: Date.now() });
-                console.log('Guardado en Firebase:', docKey);
+                await setDoc(doc(db, 'zato_store', docName), {
+                    data: JSON.stringify(value),
+                    updatedAt: Date.now()
+                });
             } catch (err) {
-                console.error('No se pudo guardar en Firebase (' + docKey + '):', err);
+                console.error('Error guardando en Firebase:', err);
             }
         };
 
-        function subscribeCloud(storageKey, docKey) {
-            onSnapshot(doc(db, 'zato_store', docKey), (snap) => {
-                if (!snap.exists()) return;
-                const raw = snap.data()?.payload;
-                if (!raw) return;
-                try {
-                    const parsed = JSON.parse(raw);
-                    if (window.applyCloudData) window.applyCloudData(docKey, parsed);
-                    try { localStorage.setItem(storageKey, raw); } catch {}
-                } catch (e) {
-                    console.error('Error parseando datos de Firebase (' + docKey + '):', e);
+        // Escuchar cambios en tiempo real desde Firestore para todos los visitantes
+        Object.entries(CLOUD_MAP).forEach(([localKey, docName]) => {
+            onSnapshot(
+                doc(db, 'zato_store', docName),
+                (snap) => {
+                    if (!snap.exists()) return;
+                    const payload = snap.data();
+                    if (!payload || !payload.data) return;
+                    try {
+                        const parsed = JSON.parse(payload.data);
+                        window.zatoCloudSync.applyRemote(localKey, parsed);
+                    } catch (e) {
+                        console.error('Error leyendo datos de Firebase:', e);
+                    }
+                },
+                (err) => {
+                    console.error('Error escuchando Firebase:', err);
                 }
-            }, (err) => {
-                console.error('Error escuchando Firebase (' + docKey + '):', err);
-            });
-        }
-
-        subscribeCloud(KEYS.products, 'products');
-        subscribeCloud(KEYS.users, 'users');
-        subscribeCloud(KEYS.orders, 'orders');
-        subscribeCloud(KEYS.admins, 'admins');
-        subscribeCloud(KEYS.config, 'config');
-        subscribeCloud(KEYS.sections, 'sections');
+            );
+        });
     </script>
 </body>
 </html>
