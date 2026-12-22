@@ -523,7 +523,7 @@
                         </div>
                         <textarea id="np-desc" rows="2" placeholder="Descripción del producto" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
                         <div>
-                            <label class="block text-[11px] text-ash mb-1">Imágenes o archivos PDF del producto</label>
+                            <label class="block text-[11px] text-ash mb-1">Imágenes o archivos PDF del producto (vía Cloudinary, sin límite de 1 MB)</label>
                             <input id="np-images" type="file" multiple accept="image/*,application/pdf" class="w-full text-[11px] text-ash file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-crimson/20 file:text-crimson-bright">
                             <div id="np-images-preview" class="flex flex-wrap gap-2 mt-2"></div>
                         </div>
@@ -716,7 +716,7 @@
                 </div>
                 <textarea id="ep-desc" rows="3" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk"></textarea>
                 <div>
-                    <label class="block text-[11px] text-ash mb-1">Agregar imágenes / archivos PDF</label>
+                    <label class="block text-[11px] text-ash mb-1">Agregar imágenes / archivos PDF (vía Cloudinary)</label>
                     <input id="ep-media-input" type="file" multiple accept="image/*,application/pdf" class="w-full text-[11px] text-ash">
                     <div id="ep-media-list" class="flex flex-wrap gap-2 mt-2"></div>
                 </div>
@@ -727,6 +727,9 @@
 
     <script>
         const WHATSAPP_NUMBER = '5491165964300';
+        const CLOUDINARY_CLOUD_NAME = 'ujxnaucl';
+        const CLOUDINARY_UPLOAD_PRESET = 'zato-productos';
+
         const DEFAULT_ADMIN_EMAILS = [
             'totofernandezzapata2007@gmail.com',
             'zatodetailingg@gmail.com',
@@ -832,7 +835,6 @@
         }
         function saveData(key, value) {
             try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-            // Puente hacia Firebase Firestore (si está conectado)
             if (window.zatoCloudSave && key !== STORAGE_KEYS.session && key !== STORAGE_KEYS.cart) {
                 window.zatoCloudSave(key, value);
             }
@@ -848,40 +850,24 @@
             window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
         }
 
-        // Comprime imágenes antes de guardarlas para no superar el límite de 1 MB de Firestore
-        function compressImageFile(file, maxSize = 1000, quality = 0.72) {
-            return new Promise((resolve, reject) => {
-                if (!file.type || !file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.onerror = reject;
-                    reader.readAsDataURL(file);
-                    return;
-                }
-                const img = new Image();
-                const reader = new FileReader();
-                reader.onload = () => {
-                    img.onload = () => {
-                        let w = img.width;
-                        let h = img.height;
-                        if (w > maxSize || h > maxSize) {
-                            if (w >= h) { h = Math.round((h * maxSize) / w); w = maxSize; }
-                            else { w = Math.round((w * maxSize) / h); h = maxSize; }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-                        const outType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
-                        resolve(canvas.toDataURL(outType, quality));
-                    };
-                    img.onerror = reject;
-                    img.src = reader.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
+        // Subida directa a Cloudinary (sin límite de 1 MB por documento en Firestore)
+        async function uploadToCloudinary(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+            formData.append('folder', 'zato-detailing');
+
+            const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`;
+            const res = await fetch(endpoint, { method: 'POST', body: formData });
+            const json = await res.json();
+            if (!res.ok || !json.secure_url) {
+                throw new Error(json.error?.message || 'Error al subir archivo a Cloudinary');
+            }
+            return json.secure_url;
+        }
+
+        function getSlideSrc(slide) {
+            return slide?.url || slide?.data || '';
         }
 
         // Estado global de la tienda
@@ -963,15 +949,17 @@
             document.getElementById('footer-copy').textContent = siteConfig.footerCopy || '© 2026 Zato Detailing. Todos los derechos reservados.';
 
             const logoBox = document.getElementById('header-logo-box');
-            if (siteConfig.logoData) {
-                logoBox.innerHTML = `<img src="${siteConfig.logoData}" alt="${siteConfig.brandName}" class="w-full h-full object-cover">`;
+            const logoSrc = siteConfig.logoUrl || siteConfig.logoData;
+            if (logoSrc) {
+                logoBox.innerHTML = `<img src="${logoSrc}" alt="${siteConfig.brandName}" class="w-full h-full object-cover">`;
             } else {
                 const initial = (siteConfig.brandName || 'Z').trim().charAt(0).toUpperCase();
                 logoBox.innerHTML = `<span class="font-serif font-bold text-xl text-chalk">${initial}</span>`;
             }
 
             const heroBg = document.getElementById('hero-bg-layer');
-            heroBg.style.backgroundImage = siteConfig.heroBannerData ? `url(${siteConfig.heroBannerData})` : '';
+            const bannerSrc = siteConfig.heroBannerUrl || siteConfig.heroBannerData;
+            heroBg.style.backgroundImage = bannerSrc ? `url(${bannerSrc})` : '';
 
             document.getElementById('hero-badge').textContent = siteConfig.heroBadge || '';
             document.getElementById('hero-title').textContent = siteConfig.heroTitle || '';
@@ -1036,13 +1024,14 @@
                     <span class="text-[11px] text-ash mt-1">${slide.size || ''}</span>
                 </div>`;
             }
+            const src = getSlideSrc(slide);
             if (slide.type && slide.type.startsWith('image/')) {
-                return `<img src="${slide.data}" alt="${slide.name || ''}" class="w-full h-full object-cover">`;
+                return `<img src="${src}" alt="${slide.name || ''}" class="w-full h-full object-cover">`;
             }
             return `<div class="w-full h-full flex flex-col items-center justify-center p-4 bg-graphite text-center">
                 <span class="text-2xl mb-2">📄</span>
                 <span class="text-xs font-medium text-chalk truncate max-w-full">${slide.name || 'Archivo PDF'}</span>
-                <a href="${slide.data}" download="${slide.name || 'archivo.pdf'}" class="mt-2 px-3 py-1 rounded-lg bg-crimson text-[10px] font-semibold text-white">Descargar</a>
+                <a href="${src}" target="_blank" rel="noopener noreferrer" download="${slide.name || 'archivo.pdf'}" class="mt-2 px-3 py-1 rounded-lg bg-crimson text-[10px] font-semibold text-white">Descargar</a>
             </div>`;
         }
 
@@ -1166,7 +1155,7 @@
             const thumbs = document.getElementById('detail-thumbs');
             thumbs.innerHTML = slides.length > 1 ? slides.map((s, i) => `
                 <button data-thumb-idx="${i}" class="w-16 h-16 shrink-0 rounded-xl overflow-hidden border ${i === detailSlideIndex ? 'border-crimson' : 'border-white/10'}">
-                    ${s.type && s.type.startsWith('image/') ? `<img src="${s.data}" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-graphite flex items-center justify-center text-xs">📄</div>`}
+                    ${s.type && s.type.startsWith('image/') ? `<img src="${getSlideSrc(s)}" class="w-full h-full object-cover">` : `<div class="w-full h-full bg-graphite flex items-center justify-center text-xs">📄</div>`}
                 </button>
             `).join('') : '';
             thumbs.querySelectorAll('[data-thumb-idx]').forEach(btn => {
@@ -1200,19 +1189,15 @@
                 zones.find(z => z.name.toLowerCase().includes(fallbackLabel.toLowerCase())) ||
                 { id, name: fallbackLabel, price: fallbackPrice };
 
-            // Zona 3
             if (/berazategui|berisso|campana|canuelas|ensenada|escobar|florencio varela|general rodriguez|gral\.?\s*rodriguez|la plata|lujan|marcos paz|pilar|presidente peron|san vicente|zarate/.test(t)) {
                 return findById('zona-3', 'Zona 3', 8500);
             }
-            // Zona 2
             if (/almirante brown|alte\.?\s*brown|esteban echeverria|ezeiza|hurlingham|ituzaingo|jose c\.?\s*paz|la matanza 2|virrey del pino|gonzalez catan|malvinas argentinas|merlo|moreno|quilmes|san fernando|san miguel|tigre/.test(t)) {
                 return findById('zona-2', 'Zona 2', 6500);
             }
-            // Zona 1
             if (/avellaneda|la matanza|lanus|lomas de zamora|moron|san isidro|san martin|general san martin|tres de febrero|vicente lopez/.test(t)) {
                 return findById('zona-1', 'Zona 1', 5000);
             }
-            // CABA
             return findById('caba', 'CABA', 3700);
         }
 
@@ -1391,25 +1376,28 @@
             const ordersBox = document.getElementById('admin-orders-list');
             ordersBox.innerHTML = orders.length === 0
                 ? `<p class="text-xs text-ash text-center py-8">Todavía no hay pedidos registrados.</p>`
-                : orders.slice().reverse().map(o => `
-                    <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <span class="text-xs font-bold text-chalk">Pedido #${o.id.slice(-5)} — ${o.customerName}</span>
-                                <span class="block text-[11px] text-ash">${o.customerEmail || 'Invitado'} · ${o.date}</span>
+                : orders.slice().reverse().map(o => {
+                    const proofHref = o.proof?.url || o.proof?.data || '';
+                    return `
+                        <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-xs font-bold text-chalk">Pedido #${o.id.slice(-5)} — ${o.customerName}</span>
+                                    <span class="block text-[11px] text-ash">${o.customerEmail || 'Invitado'} · ${o.date}</span>
+                                </div>
+                                <select data-order-status="${o.id}" class="px-3 py-1.5 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                    ${['Pendiente', 'Pagado', 'Entregado', 'Cancelado'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                </select>
                             </div>
-                            <select data-order-status="${o.id}" class="px-3 py-1.5 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                                ${['Pendiente', 'Pagado', 'Entregado', 'Cancelado'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-                            </select>
+                            <p class="text-[11px] text-ash">${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <span class="text-ash">${o.delivery}${o.address ? ' (' + o.address + ')' : ''} · ${o.payment}</span>
+                                <strong class="text-emerald-400">${formatARS(o.total)}</strong>
+                            </div>
+                            ${proofHref ? `<a href="${proofHref}" target="_blank" rel="noopener noreferrer" download="${o.proof?.name || 'comprobante'}" class="inline-block text-[11px] text-sky-400 hover:underline">Ver / descargar comprobante adjunto ↗</a>` : ''}
                         </div>
-                        <p class="text-[11px] text-ash">${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <span class="text-ash">${o.delivery}${o.address ? ' (' + o.address + ')' : ''} · ${o.payment}</span>
-                            <strong class="text-emerald-400">${formatARS(o.total)}</strong>
-                        </div>
-                        ${o.proof ? `<a href="${o.proof.data}" download="${o.proof.name || 'comprobante'}" class="inline-block text-[11px] text-sky-400 hover:underline">Descargar comprobante adjunto ↗</a>` : ''}
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
 
             ordersBox.querySelectorAll('[data-order-status]').forEach(sel => {
                 sel.onchange = () => {
@@ -1418,7 +1406,6 @@
                     const prevStatus = order.status;
                     order.status = sel.value;
 
-                    // Si se cancela un pedido que tenía stock descontado, devolver unidades al stock
                     if (order.status === 'Cancelado' && order.stockDeducted && Array.isArray(order.items)) {
                         order.items.forEach(item => {
                             const prod = products.find(p => p.id === item.id);
@@ -1428,7 +1415,6 @@
                         saveData(STORAGE_KEYS.products, products);
                         renderCatalog();
                     } else if (prevStatus === 'Cancelado' && order.status !== 'Cancelado' && !order.stockDeducted && Array.isArray(order.items)) {
-                        // Si se reactiva un pedido cancelado, volver a descontar stock
                         order.items.forEach(item => {
                             const prod = products.find(p => p.id === item.id);
                             if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
@@ -1639,7 +1625,7 @@
             const media = p.media || [];
             box.innerHTML = media.map((m, i) => `
                 <div class="relative w-14 h-14 rounded-lg overflow-hidden border border-white/15 bg-graphite flex items-center justify-center">
-                    ${m.type && m.type.startsWith('image/') ? `<img src="${m.data}" class="w-full h-full object-cover">` : `<span class="text-xs">📄</span>`}
+                    ${m.type && m.type.startsWith('image/') ? `<img src="${getSlideSrc(m)}" class="w-full h-full object-cover">` : `<span class="text-xs">📄</span>`}
                     <button type="button" data-del-media="${i}" class="absolute top-0 right-0 bg-black/80 text-red-400 text-[10px] px-1">✕</button>
                 </div>
             `).join('');
@@ -1693,17 +1679,21 @@
                 showToast('Alias copiado: ' + siteConfig.alias);
             };
 
-            document.getElementById('transfer-proof-input').onchange = (e) => {
+            document.getElementById('transfer-proof-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    transferProofData = { name: file.name, type: file.type, data: reader.result };
-                    const st = document.getElementById('transfer-proof-status');
+                const st = document.getElementById('transfer-proof-status');
+                st.textContent = 'Subiendo comprobante a Cloudinary...';
+                st.classList.remove('hidden');
+                try {
+                    const url = await uploadToCloudinary(file);
+                    transferProofData = { name: file.name, type: file.type, url, data: url };
                     st.textContent = `Comprobante cargado: ${file.name}`;
-                    st.classList.remove('hidden');
-                };
-                reader.readAsDataURL(file);
+                    showToast('Comprobante subido a Cloudinary.');
+                } catch (err) {
+                    st.textContent = 'Error al subir comprobante.';
+                    showToast(err.message || 'No se pudo subir el comprobante.');
+                }
             };
 
             // Address Autocomplete
@@ -1793,7 +1783,6 @@
                 orders.push(order);
                 saveData(STORAGE_KEYS.orders, orders);
 
-                // Descontar automáticamente del stock las unidades del pedido
                 items.forEach(item => {
                     const prod = products.find(p => p.id === item.id);
                     if (prod) {
@@ -2036,21 +2025,27 @@
 
             document.getElementById('toggle-new-prod-form-btn').onclick = () => document.getElementById('new-product-form').classList.toggle('hidden');
 
-            document.getElementById('np-images').onchange = (e) => {
-                Array.from(e.target.files).forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        newProductPendingMedia.push({ name: file.name, type: file.type, data: reader.result });
+            document.getElementById('np-images').onchange = async (e) => {
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+                showToast('Subiendo fotos a Cloudinary...');
+                for (const file of files) {
+                    try {
+                        const url = await uploadToCloudinary(file);
+                        newProductPendingMedia.push({ name: file.name, type: file.type, url, data: url });
                         renderNewProdPreview();
-                    };
-                    reader.readAsDataURL(file);
-                });
+                    } catch (err) {
+                        showToast(err.message || `Error subiendo ${file.name}`);
+                    }
+                }
+                e.target.value = '';
             };
+
             function renderNewProdPreview() {
                 const box = document.getElementById('np-images-preview');
                 box.innerHTML = newProductPendingMedia.map((m, i) => `
                     <div class="relative w-14 h-14 rounded-lg overflow-hidden border border-white/15 bg-graphite flex items-center justify-center">
-                        ${m.type.startsWith('image/') ? `<img src="${m.data}" class="w-full h-full object-cover">` : `<span class="text-xs">📄</span>`}
+                        ${m.type.startsWith('image/') ? `<img src="${getSlideSrc(m)}" class="w-full h-full object-cover">` : `<span class="text-xs">📄</span>`}
                         <button type="button" data-np-del="${i}" class="absolute top-0 right-0 bg-black/80 text-red-400 text-[10px] px-1">✕</button>
                     </div>
                 `).join('');
@@ -2085,21 +2080,27 @@
                 showToast('Producto publicado en el catálogo.');
             };
 
-            document.getElementById('ep-media-input').onchange = (e) => {
+            document.getElementById('ep-media-input').onchange = async (e) => {
                 const p = products.find(x => x.id === document.getElementById('ep-id').value);
                 if (!p) return;
                 if (!Array.isArray(p.media)) p.media = [];
-                Array.from(e.target.files).forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        p.media.push({ name: file.name, type: file.type, data: reader.result });
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+                showToast('Subiendo archivos a Cloudinary...');
+                for (const file of files) {
+                    try {
+                        const url = await uploadToCloudinary(file);
+                        p.media.push({ name: file.name, type: file.type, url, data: url });
                         saveData(STORAGE_KEYS.products, products);
                         renderEditMediaList(p);
                         renderCatalog();
-                    };
-                    reader.readAsDataURL(file);
-                });
+                    } catch (err) {
+                        showToast(err.message || `Error subiendo ${file.name}`);
+                    }
+                }
+                e.target.value = '';
             };
+
             document.getElementById('edit-product-form').onsubmit = (e) => {
                 e.preventDefault();
                 const p = products.find(x => x.id === document.getElementById('ep-id').value);
@@ -2122,12 +2123,20 @@
             document.getElementById('cfg-logo-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                siteConfig.logoData = await compressImageFile(file, 400, 0.8);
-                applySiteConfig();
-                saveData(STORAGE_KEYS.config, siteConfig);
-                showToast('Logo actualizado y guardado en la nube.');
+                showToast('Subiendo logo a Cloudinary...');
+                try {
+                    const url = await uploadToCloudinary(file);
+                    siteConfig.logoUrl = url;
+                    siteConfig.logoData = url;
+                    applySiteConfig();
+                    saveData(STORAGE_KEYS.config, siteConfig);
+                    showToast('Logo actualizado en Cloudinary y Firestore.');
+                } catch (err) {
+                    showToast(err.message || 'No se pudo subir el logo.');
+                }
             };
             document.getElementById('cfg-remove-logo-btn').onclick = () => {
+                siteConfig.logoUrl = '';
                 siteConfig.logoData = '';
                 applySiteConfig();
                 saveData(STORAGE_KEYS.config, siteConfig);
@@ -2135,12 +2144,20 @@
             document.getElementById('cfg-banner-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                siteConfig.heroBannerData = await compressImageFile(file, 1280, 0.7);
-                applySiteConfig();
-                saveData(STORAGE_KEYS.config, siteConfig);
-                showToast('Banner actualizado y guardado en la nube.');
+                showToast('Subiendo banner a Cloudinary...');
+                try {
+                    const url = await uploadToCloudinary(file);
+                    siteConfig.heroBannerUrl = url;
+                    siteConfig.heroBannerData = url;
+                    applySiteConfig();
+                    saveData(STORAGE_KEYS.config, siteConfig);
+                    showToast('Banner actualizado en Cloudinary y Firestore.');
+                } catch (err) {
+                    showToast(err.message || 'No se pudo subir el banner.');
+                }
             };
             document.getElementById('cfg-remove-banner-btn').onclick = () => {
+                siteConfig.heroBannerUrl = '';
                 siteConfig.heroBannerData = '';
                 applySiteConfig();
                 saveData(STORAGE_KEYS.config, siteConfig);
@@ -2229,7 +2246,6 @@
 
         let applyingRemote = false;
 
-        // Guardar en Firestore cada vez que se ejecuta saveData()
         window.zatoCloudSave = async (localKey, value) => {
             if (applyingRemote) return;
             const docName = CLOUD_MAP[localKey];
@@ -2244,7 +2260,6 @@
             }
         };
 
-        // Escuchar cambios en tiempo real desde Firestore para todos los dispositivos
         Object.entries(CLOUD_MAP).forEach(([localKey, docName]) => {
             onSnapshot(
                 doc(db, 'zato_store', docName),
