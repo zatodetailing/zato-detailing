@@ -778,11 +778,10 @@
             alias: 'zato.detailing',
             shippingCost: 3700,
             shippingZones: [
-                { id: 'caba-cercano', name: 'Paternal / Villa Urquiza / Alrededores', price: 3700 },
-                { id: 'caba-general', name: 'Resto de CABA', price: 4500 },
-                { id: 'gba-norte', name: 'GBA Norte', price: 6200 },
-                { id: 'gba-oeste', name: 'GBA Oeste', price: 6500 },
-                { id: 'gba-sur', name: 'GBA Sur', price: 7000 }
+                { id: 'caba', name: 'CABA', price: 3700 },
+                { id: 'zona-1', name: 'Zona 1 (Avellaneda, La Matanza, Lanús, Lomas de Zamora, Morón, San Isidro, San Martín, Tres de Febrero, Vicente López)', price: 5000 },
+                { id: 'zona-2', name: 'Zona 2 (Almirante Brown, Esteban Echeverría, Ezeiza, Hurlingham, Ituzaingó, José C. Paz, La Matanza 2, Malvinas Argentinas, Merlo, Moreno, Quilmes, San Fernando, San Miguel, Tigre)', price: 6500 },
+                { id: 'zona-3', name: 'Zona 3 (Berazategui, Berisso, Campana, Cañuelas, Ensenada, Escobar, Florencio Varela, General Rodríguez, La Plata, Luján, Marcos Paz, Pilar, Presidente Perón, San Vicente, Zárate)', price: 8500 }
             ],
             igUrl: 'https://www.instagram.com/zato.detailing/',
             ttUrl: 'https://www.tiktok.com/@zato.detailing',
@@ -1191,21 +1190,30 @@
         }
 
         function matchZoneFromAddressText(fullText) {
-            const t = (fullText || '').toLowerCase();
+            const t = (fullText || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
             const zones = siteConfig.shippingZones || DEFAULT_SITE_CONFIG.shippingZones;
-            if (/paternal|villa urquiza|agronom|villa del parque|chacarita|parque chas|saavedra/.test(t)) {
-                return zones[0] || { name: 'Paternal / Villa Urquiza / Alrededores', price: 3700 };
+            const findById = (id, fallbackLabel, fallbackPrice) =>
+                zones.find(z => z.id === id) ||
+                zones.find(z => z.name.toLowerCase().includes(fallbackLabel.toLowerCase())) ||
+                { id, name: fallbackLabel, price: fallbackPrice };
+
+            // Zona 3
+            if (/berazategui|berisso|campana|canuelas|ensenada|escobar|florencio varela|general rodriguez|gral\.?\s*rodriguez|la plata|lujan|marcos paz|pilar|presidente peron|san vicente|zarate/.test(t)) {
+                return findById('zona-3', 'Zona 3', 8500);
             }
-            if (/vicente l[oó]pez|san isidro|olivos|mart[ií]nez|tigre|san fernando|pilar|escobar|norte/.test(t)) {
-                return zones.find(z => z.name.toLowerCase().includes('norte')) || zones[2] || zones[0];
+            // Zona 2
+            if (/almirante brown|alte\.?\s*brown|esteban echeverria|ezeiza|hurlingham|ituzaingo|jose c\.?\s*paz|la matanza 2|virrey del pino|gonzalez catan|malvinas argentinas|merlo|moreno|quilmes|san fernando|san miguel|tigre/.test(t)) {
+                return findById('zona-2', 'Zona 2', 6500);
             }
-            if (/mor[oó]n|ramos mej|haedo|ituzaing|merlo|castelar|san justo|matanza|caseros|tres de febrero|oeste/.test(t)) {
-                return zones.find(z => z.name.toLowerCase().includes('oeste')) || zones[3] || zones[0];
+            // Zona 1
+            if (/avellaneda|la matanza|lanus|lomas de zamora|moron|san isidro|san martin|general san martin|tres de febrero|vicente lopez/.test(t)) {
+                return findById('zona-1', 'Zona 1', 5000);
             }
-            if (/avellaneda|lan[uú]s|lomas|quilmes|banfield|temperley|berazategui|adrogue|sur/.test(t)) {
-                return zones.find(z => z.name.toLowerCase().includes('sur')) || zones[4] || zones[0];
-            }
-            return zones.find(z => z.name.toLowerCase().includes('caba')) || zones[1] || zones[0];
+            // CABA
+            return findById('caba', 'CABA', 3700);
         }
 
         function renderCart() {
