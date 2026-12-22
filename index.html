@@ -888,6 +888,150 @@
             });
         }
 
+        // Estado global de la tienda
+        let products = loadData(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+        let users = loadData(STORAGE_KEYS.users, []);
+        let currentSession = loadData(STORAGE_KEYS.session, null);
+        let orders = loadData(STORAGE_KEYS.orders, []);
+        let adminEmails = loadData(STORAGE_KEYS.admins, DEFAULT_ADMIN_EMAILS);
+        let cart = loadData(STORAGE_KEYS.cart, []);
+        let siteConfig = { ...DEFAULT_SITE_CONFIG, ...loadData(STORAGE_KEYS.config, {}) };
+        let sections = loadData(STORAGE_KEYS.sections, []);
+
+        let cardSlideIndex = {};
+        let currentDetailProductId = null;
+        let detailSlideIndex = 0;
+        let selectedAddressZone = null;
+        let selectedAddressText = '';
+        let selectedAddressCoords = null;
+        let transferProofData = null;
+        let newProductPendingMedia = [];
+        let activeResetCode = null;
+        let activeResetEmail = null;
+
+        function isEmailAdmin(email) {
+            if (!email) return false;
+            return adminEmails.map(e => e.toLowerCase()).includes(email.toLowerCase());
+        }
+        function isCurrentUserAdmin() {
+            return Boolean(currentSession && isEmailAdmin(currentSession.email));
+        }
+        function getCurrentUserObj() {
+            if (!currentSession) return null;
+            return users.find(u => u.email.toLowerCase() === currentSession.email.toLowerCase()) || null;
+        }
+        function getAllSections() {
+            const set = new Set([...sections, ...products.map(p => p.cat).filter(Boolean)]);
+            return Array.from(set);
+        }
+        function getProductSlides(p) {
+            const media = Array.isArray(p.media) ? p.media : [];
+            if (media.length > 0) return media;
+            return [{ type: 'placeholder', label: p.cat || 'Producto', name: p.name, size: p.size || '' }];
+        }
+
+        function refreshHeaderAuth() {
+            const accBtn = document.getElementById('account-btn');
+            const adminBtn = document.getElementById('admin-btn');
+            const myOrdersBtn = document.getElementById('my-orders-btn');
+            if (!currentSession) {
+                accBtn.textContent = 'Cuenta';
+                adminBtn.classList.add('hidden');
+                myOrdersBtn.classList.add('hidden');
+            } else {
+                accBtn.textContent = currentSession.name.split(' ')[0];
+                const admin = isCurrentUserAdmin();
+                adminBtn.classList.toggle('hidden', !admin);
+                myOrdersBtn.classList.toggle('hidden', admin);
+            }
+        }
+
+        function populateCategories() {
+            const allSecs = getAllSections();
+            const filterSel = document.getElementById('catalog-category-filter');
+            const currentFilter = filterSel.value;
+            filterSel.innerHTML = `<option value="all">Todas las categorías</option>` +
+                allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
+            if (allSecs.includes(currentFilter)) filterSel.value = currentFilter;
+
+            const npCat = document.getElementById('np-cat');
+            if (npCat) npCat.innerHTML = allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
+            const epCat = document.getElementById('ep-cat');
+            if (epCat) epCat.innerHTML = allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
+        }
+
+        function applySiteConfig() {
+            document.getElementById('header-brand-name').textContent = siteConfig.brandName || 'ZATO DETAILING';
+            document.getElementById('header-brand-sub').textContent = siteConfig.brandSub || 'Luxury Automotive Care';
+            document.getElementById('footer-brand').textContent = siteConfig.brandName || 'ZATO DETAILING';
+            document.getElementById('footer-copy').textContent = siteConfig.footerCopy || '© 2026 Zato Detailing. Todos los derechos reservados.';
+
+            const logoBox = document.getElementById('header-logo-box');
+            if (siteConfig.logoData) {
+                logoBox.innerHTML = `<img src="${siteConfig.logoData}" alt="${siteConfig.brandName}" class="w-full h-full object-cover">`;
+            } else {
+                const initial = (siteConfig.brandName || 'Z').trim().charAt(0).toUpperCase();
+                logoBox.innerHTML = `<span class="font-serif font-bold text-xl text-chalk">${initial}</span>`;
+            }
+
+            const heroBg = document.getElementById('hero-bg-layer');
+            heroBg.style.backgroundImage = siteConfig.heroBannerData ? `url(${siteConfig.heroBannerData})` : '';
+
+            document.getElementById('hero-badge').textContent = siteConfig.heroBadge || '';
+            document.getElementById('hero-title').textContent = siteConfig.heroTitle || '';
+            document.getElementById('hero-desc').textContent = siteConfig.heroDesc || '';
+            document.getElementById('hero-cta-primary').textContent = siteConfig.heroCtaPrimary || 'Explorar Catálogo';
+            document.getElementById('open-inquiry-hero-btn').textContent = siteConfig.heroCtaSecondary || 'Hacer una Consulta';
+
+            document.getElementById('svc1-title').textContent = siteConfig.svc1Title || '';
+            document.getElementById('svc1-desc').textContent = siteConfig.svc1Desc || '';
+            document.getElementById('svc2-title').textContent = siteConfig.svc2Title || '';
+            document.getElementById('svc2-desc').textContent = siteConfig.svc2Desc || '';
+            document.getElementById('svc3-title').textContent = siteConfig.svc3Title || '';
+            document.getElementById('svc3-desc').textContent = siteConfig.svc3Desc || '';
+
+            document.getElementById('contact-badge').textContent = siteConfig.contactBadge || '';
+            document.getElementById('contact-title').textContent = siteConfig.contactTitle || '';
+            document.getElementById('contact-desc').textContent = siteConfig.contactDesc || '';
+            document.getElementById('open-inquiry-btn').textContent = siteConfig.contactBtn || 'Consultar por WhatsApp';
+
+            document.getElementById('cart-alias-text').textContent = siteConfig.alias || 'zato.detailing';
+            document.getElementById('terms-modal-body').textContent = siteConfig.termsText || DEFAULT_TERMS_TEXT;
+
+            if (siteConfig.bgColor) document.body.style.backgroundColor = siteConfig.bgColor;
+        }
+
+        // Puente para Firebase Firestore
+        window.zatoCloudSync = {
+            keys: STORAGE_KEYS,
+            applyRemote(localKey, parsed) {
+                try { localStorage.setItem(localKey, JSON.stringify(parsed)); } catch {}
+                if (localKey === STORAGE_KEYS.products && Array.isArray(parsed)) {
+                    products = parsed;
+                    populateCategories();
+                    renderCatalog();
+                } else if (localKey === STORAGE_KEYS.users && Array.isArray(parsed)) {
+                    users = parsed;
+                    refreshHeaderAuth();
+                } else if (localKey === STORAGE_KEYS.orders && Array.isArray(parsed)) {
+                    orders = parsed;
+                } else if (localKey === STORAGE_KEYS.admins && Array.isArray(parsed)) {
+                    adminEmails = parsed;
+                    refreshHeaderAuth();
+                } else if (localKey === STORAGE_KEYS.config && parsed && typeof parsed === 'object') {
+                    siteConfig = { ...DEFAULT_SITE_CONFIG, ...parsed };
+                    applySiteConfig();
+                } else if (localKey === STORAGE_KEYS.sections && Array.isArray(parsed)) {
+                    sections = parsed;
+                    populateCategories();
+                }
+                const adminModal = document.getElementById('admin-modal');
+                if (adminModal && !adminModal.classList.contains('hidden')) {
+                    renderAdminSystem();
+                }
+            }
+        };
+
         function renderSlideHTML(slide) {
             if (slide.type === 'placeholder') {
                 return `<div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-graphite via-carbon to-obsidian">
