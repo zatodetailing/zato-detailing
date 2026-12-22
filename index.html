@@ -1339,6 +1339,15 @@
             const stepMap = { 'Pendiente': 1, 'Pagado': 2, 'Entregado': 3, 'Cancelado': 0 };
             box.innerHTML = my.map(o => {
                 const step = stepMap[o.status] ?? 1;
+                const itemsText = o.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+                const arrepentimientoMsg = encodeURIComponent(
+                    `Hola! Quiero ejercer mi derecho de arrepentimiento y cancelar el Pedido #${o.id.slice(-5)}.\n\n` +
+                    `Nombre: ${o.customerName}\n` +
+                    `Email: ${o.customerEmail || currentSession.email}\n` +
+                    `Productos: ${itemsText}\n` +
+                    `Total: ${formatARS(o.total)}`
+                );
+                const arrepentimientoUrl = `https://wa.me/${siteConfig.whatsapp || WHATSAPP_NUMBER}?text=${arrepentimientoMsg}`;
                 return `
                     <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1352,11 +1361,18 @@
                                 <div class="p-1.5 rounded-lg ${step >= 3 ? 'bg-sky-500/25 text-sky-300 font-semibold' : 'bg-carbon text-ash'}">3. Entregado</div>
                             </div>
                         `}
-                        <p class="text-[11px] text-ash">${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                        <p class="text-[11px] text-ash">${itemsText}</p>
                         <div class="flex justify-between text-[11px] text-ash">
                             <span>${o.delivery} · ${o.payment}</span>
                             <strong class="text-chalk">${formatARS(o.total)}</strong>
                         </div>
+                        ${o.status !== 'Cancelado' ? `
+                            <div class="pt-2 border-t border-white/10 flex justify-end">
+                                <a href="${arrepentimientoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/40 text-[11px] font-semibold text-red-300 transition">
+                                    Botón de Arrepentimiento (Cancelar por WhatsApp)
+                                </a>
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             }).join('');
