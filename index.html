@@ -1391,7 +1391,29 @@
                 sel.onchange = () => {
                     const order = orders.find(x => x.id === sel.dataset.orderStatus);
                     if (!order) return;
+                    const prevStatus = order.status;
                     order.status = sel.value;
+
+                    // Si se cancela un pedido que tenía stock descontado, devolver unidades al stock
+                    if (order.status === 'Cancelado' && order.stockDeducted && Array.isArray(order.items)) {
+                        order.items.forEach(item => {
+                            const prod = products.find(p => p.id === item.id);
+                            if (prod) prod.stock = Number(prod.stock || 0) + Number(item.qty || 0);
+                        });
+                        order.stockDeducted = false;
+                        saveData(STORAGE_KEYS.products, products);
+                        renderCatalog();
+                    } else if (prevStatus === 'Cancelado' && order.status !== 'Cancelado' && !order.stockDeducted && Array.isArray(order.items)) {
+                        // Si se reactiva un pedido cancelado, volver a descontar stock
+                        order.items.forEach(item => {
+                            const prod = products.find(p => p.id === item.id);
+                            if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
+                        });
+                        order.stockDeducted = true;
+                        saveData(STORAGE_KEYS.products, products);
+                        renderCatalog();
+                    }
+
                     if ((order.status === 'Pagado' || order.status === 'Entregado') && !order.loyaltyCounted && order.customerEmail && !isEmailAdmin(order.customerEmail)) {
                         const u = users.find(x => x.email.toLowerCase() === order.customerEmail.toLowerCase());
                         if (u && !u.loyaltyRewardAvailable) {
@@ -1403,7 +1425,7 @@
                     }
                     saveData(STORAGE_KEYS.orders, orders);
                     renderAdminSystem();
-                    showToast('Estado del pedido actualizado.');
+                    showToast('Estado del pedido y stock actualizados.');
                 };
             });
 
@@ -1741,10 +1763,21 @@
                     proof: transferProofData,
                     status: 'Pendiente',
                     loyaltyCounted: false,
+                    stockDeducted: true,
                     total
                 };
                 orders.push(order);
                 saveData(STORAGE_KEYS.orders, orders);
+
+                // Descontar automáticamente del stock las unidades del pedido
+                items.forEach(item => {
+                    const prod = products.find(p => p.id === item.id);
+                    if (prod) {
+                        prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
+                    }
+                });
+                saveData(STORAGE_KEYS.products, products);
+                renderCatalog();
 
                 if (usedLoyalty && u) {
                     u.loyaltyRewardAvailable = false;
