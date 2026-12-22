@@ -852,154 +852,39 @@
             window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
         }
 
-        let products = loadData(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
-        let users = loadData(STORAGE_KEYS.users, []);
-        let currentSession = loadData(STORAGE_KEYS.session, null);
-        let orders = loadData(STORAGE_KEYS.orders, []);
-        let adminEmails = loadData(STORAGE_KEYS.admins, DEFAULT_ADMIN_EMAILS);
-        let cart = loadData(STORAGE_KEYS.cart, []);
-        let siteConfig = { ...DEFAULT_SITE_CONFIG, ...loadData(STORAGE_KEYS.config, {}) };
-        let sections = loadData(STORAGE_KEYS.sections, []);
-
-        // Puente global para sincronizar con el módulo de Firebase Firestore
-        window.zatoCloudSync = {
-            keys: STORAGE_KEYS,
-            applyRemote(key, value) {
-                if (value === undefined || value === null) return;
-                if (key === STORAGE_KEYS.products && Array.isArray(value)) products = value;
-                if (key === STORAGE_KEYS.users && Array.isArray(value)) users = value;
-                if (key === STORAGE_KEYS.orders && Array.isArray(value)) orders = value;
-                if (key === STORAGE_KEYS.admins && Array.isArray(value)) adminEmails = value;
-                if (key === STORAGE_KEYS.sections && Array.isArray(value)) sections = value;
-                if (key === STORAGE_KEYS.config && typeof value === 'object') {
-                    siteConfig = { ...DEFAULT_SITE_CONFIG, ...value };
+        // Comprime imágenes antes de guardarlas para no superar el límite de 1 MB de Firestore
+        function compressImageFile(file, maxSize = 1000, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                if (!file.type || !file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                    return;
                 }
-                try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-                applySiteConfig();
-                populateCategories();
-                refreshHeaderAuth();
-                renderCatalog();
-                renderCart();
-                const adminModal = document.getElementById('admin-modal');
-                if (adminModal && !adminModal.classList.contains('hidden')) {
-                    renderAdminSystem();
-                }
-            }
-        };
-
-        let cardSlideIndex = {};
-        let detailSlideIndex = 0;
-        let currentDetailProductId = null;
-        let transferProofData = null;
-        let selectedAddressText = '';
-        let selectedAddressZone = null;
-        let selectedAddressCoords = null;
-        let newProductPendingMedia = [];
-        let activeResetCode = null;
-        let activeResetEmail = null;
-
-        function getAllSections() {
-            const fromProducts = products.map(p => (p.cat || '').trim()).filter(Boolean);
-            return [...new Set([...(Array.isArray(sections) ? sections : []), ...fromProducts])];
-        }
-        function isEmailAdmin(email) {
-            if (!email) return false;
-            return adminEmails.map(e => e.toLowerCase()).includes(email.toLowerCase());
-        }
-        function isCurrentUserAdmin() {
-            return currentSession && isEmailAdmin(currentSession.email);
-        }
-        function getCurrentUserObj() {
-            if (!currentSession) return null;
-            return users.find(u => u.email.toLowerCase() === currentSession.email.toLowerCase()) || null;
-        }
-        function getProductSlides(prod) {
-            const media = Array.isArray(prod.media) ? prod.media : [];
-            if (media.length > 0) return media;
-            return [{ type: 'placeholder', label: prod.cat, name: prod.name, size: prod.size }];
-        }
-
-        function refreshHeaderAuth() {
-            const accountBtn = document.getElementById('account-btn');
-            const myOrdersBtn = document.getElementById('my-orders-btn');
-            const adminBtn = document.getElementById('admin-btn');
-            if (!currentSession) {
-                accountBtn.textContent = 'Cuenta';
-                myOrdersBtn.classList.add('hidden');
-                adminBtn.classList.add('hidden');
-                return;
-            }
-            accountBtn.textContent = currentSession.name.split(' ')[0];
-            if (isCurrentUserAdmin()) {
-                adminBtn.classList.remove('hidden');
-                myOrdersBtn.classList.add('hidden');
-            } else {
-                adminBtn.classList.add('hidden');
-                myOrdersBtn.classList.remove('hidden');
-            }
-        }
-
-        function applySiteConfig() {
-            document.getElementById('header-brand-name').textContent = siteConfig.brandName;
-            document.getElementById('header-brand-sub').textContent = siteConfig.brandSub;
-            document.getElementById('footer-brand').textContent = siteConfig.brandName;
-            document.getElementById('hero-badge').textContent = siteConfig.heroBadge;
-            document.getElementById('hero-title').textContent = siteConfig.heroTitle;
-            document.getElementById('hero-desc').textContent = siteConfig.heroDesc;
-            document.getElementById('hero-cta-primary').textContent = siteConfig.heroCtaPrimary || 'Explorar Catálogo';
-            document.getElementById('open-inquiry-hero-btn').textContent = siteConfig.heroCtaSecondary || 'Hacer una Consulta';
-            document.getElementById('svc1-title').textContent = siteConfig.svc1Title || 'Envíos en el Día';
-            document.getElementById('svc1-desc').textContent = siteConfig.svc1Desc || '';
-            document.getElementById('svc2-title').textContent = siteConfig.svc2Title || 'Puntos de Retiro';
-            document.getElementById('svc2-desc').textContent = siteConfig.svc2Desc || '';
-            document.getElementById('svc3-title').textContent = siteConfig.svc3Title || 'Medios de Pago';
-            document.getElementById('svc3-desc').textContent = siteConfig.svc3Desc || '';
-            document.getElementById('contact-badge').textContent = siteConfig.contactBadge || 'Atención Personalizada';
-            document.getElementById('contact-title').textContent = siteConfig.contactTitle || '¿Necesitás asesoramiento?';
-            document.getElementById('contact-desc').textContent = siteConfig.contactDesc || '';
-            document.getElementById('open-inquiry-btn').textContent = siteConfig.contactBtn || 'Consultar por WhatsApp';
-            document.getElementById('footer-copy').textContent = siteConfig.footerCopy || '© 2026 Zato Detailing. Todos los derechos reservados.';
-            document.body.style.backgroundColor = siteConfig.bgColor || '#0A0A0B';
-            document.documentElement.style.setProperty('--zato-accent', siteConfig.accentColor || '#B91C1C');
-            document.querySelectorAll('.bg-crimson').forEach(el => { el.style.backgroundColor = siteConfig.accentColor || '#B91C1C'; });
-            document.getElementById('cart-alias-text').textContent = siteConfig.alias;
-
-            const logoBox = document.getElementById('header-logo-box');
-            if (siteConfig.logoData) {
-                logoBox.innerHTML = `<img src="${siteConfig.logoData}" alt="Logo" class="w-full h-full object-cover">`;
-            } else {
-                logoBox.innerHTML = `<span class="font-serif font-bold text-xl text-chalk">${(siteConfig.brandName || 'Z')[0]}</span>`;
-            }
-
-            const heroBg = document.getElementById('hero-bg-layer');
-            if (siteConfig.heroBannerData) {
-                heroBg.style.backgroundImage = `url('${siteConfig.heroBannerData}')`;
-            } else {
-                heroBg.style.backgroundImage = 'radial-gradient(circle at 30% 30%, rgba(185,28,28,0.28), transparent 60%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.06), transparent 55%)';
-            }
-
-            document.querySelectorAll('a[href*="instagram.com"]').forEach(a => a.href = siteConfig.igUrl);
-            document.querySelectorAll('a[href*="tiktok.com"]').forEach(a => a.href = siteConfig.ttUrl);
-            document.querySelectorAll('a[href*="facebook.com"]').forEach(a => a.href = siteConfig.fbUrl);
-
-            const termsBody = document.getElementById('terms-modal-body');
-            if (termsBody) termsBody.textContent = siteConfig.termsText || DEFAULT_TERMS_TEXT;
-        }
-
-        function populateCategories() {
-            const cats = getAllSections();
-            const sel = document.getElementById('catalog-category-filter');
-            if (sel) {
-                const prev = sel.value;
-                sel.innerHTML = '<option value="all">Todas las categorías</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
-                if (cats.includes(prev)) sel.value = prev;
-            }
-            ['np-cat', 'ep-cat'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                const prev = el.value;
-                el.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-                if (cats.includes(prev)) el.value = prev;
+                const img = new Image();
+                const reader = new FileReader();
+                reader.onload = () => {
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxSize || h > maxSize) {
+                            if (w >= h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+                            else { w = Math.round((w * maxSize) / h); h = maxSize; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const outType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+                        resolve(canvas.toDataURL(outType, quality));
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
             });
         }
 
@@ -1069,23 +954,27 @@
 
             grid.querySelectorAll('[data-card-prev]').forEach(btn => {
                 btn.onclick = (e) => {
-                    e.stopPropagation();
-                    const id = btn.dataset.cardPrev;
-                    const prod = products.find(x => x.id === id);
-                    const total = getProductSlides(prod).length;
-                    cardSlideIndex[id] = ((cardSlideIndex[id] || 0) - 1 + total) % total;
+            document.getElementById('np-images').onchange = async (e) => {
+                const files = Array.from(e.target.files);
+                for (const file of files) {
+                    const dataUrl = await compressImageFile(file, 900, 0.72);
+                    newProductPendingMedia.push({ name: file.name, type: file.type.startsWith('image/') ? 'image/jpeg' : file.type, data: dataUrl });
+                    renderNewProdPreview();
+                }
+            };
+            document.getElementById('ep-media-input').onchange = async (e) => {
+                const p = products.find(x => x.id === document.getElementById('ep-id').value);
+                if (!p) return;
+                if (!Array.isArray(p.media)) p.media = [];
+                const files = Array.from(e.target.files);
+                for (const file of files) {
+                    const dataUrl = await compressImageFile(file, 900, 0.72);
+                    p.media.push({ name: file.name, type: file.type.startsWith('image/') ? 'image/jpeg' : file.type, data: dataUrl });
+                    saveData(STORAGE_KEYS.products, products);
+                    renderEditMediaList(p);
                     renderCatalog();
-                };
-            });
-            grid.querySelectorAll('[data-card-next]').forEach(btn => {
-                btn.onclick = (e) => {
-                    e.stopPropagation();
-                    const id = btn.dataset.cardNext;
-                    const prod = products.find(x => x.id === id);
-                    const total = getProductSlides(prod).length;
-                    cardSlideIndex[id] = ((cardSlideIndex[id] || 0) + 1) % total;
-                    renderCatalog();
-                };
+                }
+            };
             });
             grid.querySelectorAll('[data-open-detail]').forEach(el => {
                 el.onclick = () => openDetailView(el.dataset.openDetail);
@@ -2034,24 +1923,26 @@
             };
 
             // Admin Site Config
-            document.getElementById('cfg-logo-input').onchange = (e) => {
+            document.getElementById('cfg-logo-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => { siteConfig.logoData = reader.result; applySiteConfig(); saveData(STORAGE_KEYS.config, siteConfig); };
-                reader.readAsDataURL(file);
+                siteConfig.logoData = await compressImageFile(file, 400, 0.8);
+                applySiteConfig();
+                saveData(STORAGE_KEYS.config, siteConfig);
+                showToast('Logo actualizado y guardado en la nube.');
             };
             document.getElementById('cfg-remove-logo-btn').onclick = () => {
                 siteConfig.logoData = '';
                 applySiteConfig();
                 saveData(STORAGE_KEYS.config, siteConfig);
             };
-            document.getElementById('cfg-banner-input').onchange = (e) => {
+            document.getElementById('cfg-banner-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => { siteConfig.heroBannerData = reader.result; applySiteConfig(); saveData(STORAGE_KEYS.config, siteConfig); };
-                reader.readAsDataURL(file);
+                siteConfig.heroBannerData = await compressImageFile(file, 1280, 0.7);
+                applySiteConfig();
+                saveData(STORAGE_KEYS.config, siteConfig);
+                showToast('Banner actualizado y guardado en la nube.');
             };
             document.getElementById('cfg-remove-banner-btn').onclick = () => {
                 siteConfig.heroBannerData = '';
