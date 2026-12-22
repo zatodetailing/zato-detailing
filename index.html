@@ -954,27 +954,25 @@
 
             grid.querySelectorAll('[data-card-prev]').forEach(btn => {
                 btn.onclick = (e) => {
-            document.getElementById('np-images').onchange = async (e) => {
-                const files = Array.from(e.target.files);
-                for (const file of files) {
-                    const dataUrl = await compressImageFile(file, 900, 0.72);
-                    newProductPendingMedia.push({ name: file.name, type: file.type.startsWith('image/') ? 'image/jpeg' : file.type, data: dataUrl });
-                    renderNewProdPreview();
-                }
-            };
-            document.getElementById('ep-media-input').onchange = async (e) => {
-                const p = products.find(x => x.id === document.getElementById('ep-id').value);
-                if (!p) return;
-                if (!Array.isArray(p.media)) p.media = [];
-                const files = Array.from(e.target.files);
-                for (const file of files) {
-                    const dataUrl = await compressImageFile(file, 900, 0.72);
-                    p.media.push({ name: file.name, type: file.type.startsWith('image/') ? 'image/jpeg' : file.type, data: dataUrl });
-                    saveData(STORAGE_KEYS.products, products);
-                    renderEditMediaList(p);
+                    e.stopPropagation();
+                    const id = btn.dataset.cardPrev;
+                    const p = products.find(x => x.id === id);
+                    if (!p) return;
+                    const slides = getProductSlides(p);
+                    cardSlideIndex[id] = ((cardSlideIndex[id] || 0) - 1 + slides.length) % slides.length;
                     renderCatalog();
-                }
-            };
+                };
+            });
+            grid.querySelectorAll('[data-card-next]').forEach(btn => {
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.cardNext;
+                    const p = products.find(x => x.id === id);
+                    if (!p) return;
+                    const slides = getProductSlides(p);
+                    cardSlideIndex[id] = ((cardSlideIndex[id] || 0) + 1) % slides.length;
+                    renderCatalog();
+                };
             });
             grid.querySelectorAll('[data-open-detail]').forEach(el => {
                 el.onclick = () => openDetailView(el.dataset.openDetail);
