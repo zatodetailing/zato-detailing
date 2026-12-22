@@ -2111,100 +2111,12 @@
                 showToast('Administrador agregado.');
             };
         });
-
-        // Puente global para sincronizar con Firebase Firestore (evita errores de ámbito con <script type="module">)
-        window.zatoCloudBridge = {
-            keys: STORAGE_KEYS,
-            applyRemoteData(key, value) {
-                try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-                if (key === STORAGE_KEYS.products && Array.isArray(value)) {
-                    products = value;
-                    populateCategories();
-                    renderCatalog();
-                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                } else if (key === STORAGE_KEYS.users && Array.isArray(value)) {
-                    users = value;
-                    renderAccountModal();
-                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                } else if (key === STORAGE_KEYS.orders && Array.isArray(value)) {
-                    orders = value;
-                    if (!document.getElementById('my-orders-modal').classList.contains('hidden')) renderMyOrdersModal();
-                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                } else if (key === STORAGE_KEYS.admins && Array.isArray(value)) {
-                    adminEmails = value;
-                    refreshHeaderAuth();
-                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                } else if (key === STORAGE_KEYS.config && value && typeof value === 'object') {
-                    siteConfig = { ...DEFAULT_SITE_CONFIG, ...value };
-                    applySiteConfig();
-                    renderCart();
-                } else if (key === STORAGE_KEYS.sections && Array.isArray(value)) {
-                    sections = value;
-                    populateCategories();
-                    if (!document.getElementById('admin-modal').classList.contains('hidden')) renderAdminSystem();
-                }
-            }
-        };
     </script>
 
-    <!-- Firebase Firestore Real-Time Sync -->
+    <!-- Conexión única en tiempo real con Firebase Firestore -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyBpyfCviOJa2GAbHq59RIHiJzX6bySJqBQ",
-            authDomain: "zato-detailing.firebaseapp.com",
-            projectId: "zato-detailing",
-            storageBucket: "zato-detailing.firebasestorage.app",
-            messagingSenderId: "537477693377",
-            appId: "1:537477693377:web:e67a4f7fa3db408c987940"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const bridge = window.zatoCloudBridge;
-        const syncKeys = [
-            bridge.keys.products,
-            bridge.keys.users,
-            bridge.keys.orders,
-            bridge.keys.admins,
-            bridge.keys.config,
-            bridge.keys.sections
-        ];
-
-        let applyingRemote = false;
-
-        window.zatoCloudSave = async (key, value) => {
-            if (applyingRemote || !syncKeys.includes(key)) return;
-            try {
-                await setDoc(doc(db, "zato_store", key), { data: value, updatedAt: Date.now() });
-            } catch (err) {
-                console.error("Error guardando en Firebase:", err);
-            }
-        };
-
-        syncKeys.forEach((key) => {
-            onSnapshot(doc(db, "zato_store", key), (snap) => {
-                if (!snap.exists()) return;
-                const payload = snap.data();
-                if (!payload || payload.data === undefined) return;
-                applyingRemote = true;
-                try {
-                    bridge.applyRemoteData(key, payload.data);
-                } finally {
-                    applyingRemote = false;
-                }
-            }, (err) => {
-                console.error("Error escuchando Firebase:", err);
-            });
-        });
-    </script>
-
-    <!-- Conexión en tiempo real con Firebase Firestore -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBpyfCviOJa2GAbHq59RIHiJzX6bySJqBQ",
@@ -2228,8 +2140,11 @@
             [keys.sections]: 'sections'
         };
 
+        let applyingRemote = false;
+
         // Guardar en Firestore cada vez que se ejecuta saveData()
         window.zatoCloudSave = async (localKey, value) => {
+            if (applyingRemote) return;
             const docName = CLOUD_MAP[localKey];
             if (!docName) return;
             try {
@@ -2242,7 +2157,7 @@
             }
         };
 
-        // Escuchar cambios en tiempo real desde Firestore para todos los visitantes
+        // Escuchar cambios en tiempo real desde Firestore para todos los dispositivos
         Object.entries(CLOUD_MAP).forEach(([localKey, docName]) => {
             onSnapshot(
                 doc(db, 'zato_store', docName),
@@ -2250,11 +2165,14 @@
                     if (!snap.exists()) return;
                     const payload = snap.data();
                     if (!payload || !payload.data) return;
+                    applyingRemote = true;
                     try {
-                        const parsed = JSON.parse(payload.data);
+                        const parsed = typeof payload.data === 'string' ? JSON.parse(payload.data) : payload.data;
                         window.zatoCloudSync.applyRemote(localKey, parsed);
                     } catch (e) {
                         console.error('Error leyendo datos de Firebase:', e);
+                    } finally {
+                        applyingRemote = false;
                     }
                 },
                 (err) => {
