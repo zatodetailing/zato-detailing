@@ -138,7 +138,10 @@
                     <h2 id="catalog-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-1">Catálogo de Productos</h2>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                    <input id="catalog-search" type="search" placeholder="Buscar producto..." class="w-full sm:w-52 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
+                    <div class="relative w-full sm:w-56">
+                        <input id="catalog-search" type="search" autocomplete="off" placeholder="Buscar producto..." class="w-full px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
+                        <div id="catalog-search-suggestions" class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 bg-carbon border border-white/20 rounded-xl max-h-72 overflow-y-auto shadow-2xl divide-y divide-white/10"></div>
+                    </div>
                     <select id="catalog-category-filter" class="w-full sm:w-44 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
                         <option value="all">Todas las categorías</option>
                     </select>
@@ -590,6 +593,10 @@
                             <input id="np-stock" type="number" required min="0" placeholder="Stock inicial" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                         </div>
                         <textarea id="np-desc" rows="2" placeholder="Descripción del producto" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
+                        <label class="inline-flex items-center gap-2 text-xs text-chalk cursor-pointer select-none">
+                            <input id="np-featured" type="checkbox" class="w-4 h-4 accent-crimson">
+                            <span>★ Marcar como Más vendido / Destacado</span>
+                        </label>
                         <div>
                             <label class="block text-[11px] text-ash mb-1">Imágenes o archivos PDF del producto</label>
                             <input id="np-images" type="file" multiple accept="image/*,application/pdf" class="w-full text-[11px] text-ash file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-crimson/20 file:text-crimson-bright">
@@ -842,6 +849,10 @@
                     </div>
                 </div>
                 <textarea id="ep-desc" rows="3" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk"></textarea>
+                <label class="inline-flex items-center gap-2 text-xs text-chalk cursor-pointer select-none">
+                    <input id="ep-featured" type="checkbox" class="w-4 h-4 accent-crimson">
+                    <span>★ Marcar como Más vendido / Destacado</span>
+                </label>
                 <div>
                     <label class="block text-[11px] text-ash mb-1">Agregar imágenes / archivos PDF</label>
                     <input id="ep-media-input" type="file" multiple accept="image/*,application/pdf" class="w-full text-[11px] text-ash">
@@ -1261,6 +1272,7 @@
             if (sortMode === 'price-asc') visible.sort((a, b) => Number(a.price) - Number(b.price));
             else if (sortMode === 'price-desc') visible.sort((a, b) => Number(b.price) - Number(a.price));
             else if (sortMode === 'name-asc') visible.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+            else visible.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
 
             const grid = document.getElementById('catalog-grid');
             const empty = document.getElementById('catalog-empty');
@@ -1282,8 +1294,9 @@
                         <div class="relative aspect-square overflow-hidden cursor-pointer" data-open-detail="${p.id}">
                             ${renderSlideHTML(slides[idx])}
                             <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                                ${p.featured ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-[10px] font-bold text-black shadow">★ Más vendido</span>` : ''}
                                 ${hasOffer ? `<span class="px-2.5 py-0.5 rounded-full bg-crimson text-[10px] font-bold text-white shadow">OFERTA</span>` : ''}
-                                ${Number(p.stock) <= 3 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-[10px] font-bold text-black shadow">¡Últimas ${p.stock}!</span>` : (!hasOffer ? `<span class="px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-semibold text-chalk">Envío hoy</span>` : '')}
+                                ${Number(p.stock) <= 3 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-[10px] font-bold text-black shadow">¡Últimas ${p.stock}!</span>` : (!hasOffer && !p.featured ? `<span class="px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-semibold text-chalk">Envío hoy</span>` : '')}
                             </div>
                             <button type="button" data-toggle-fav="${p.id}" aria-label="Guardar en favoritos" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 hover:bg-black/90 flex items-center justify-center text-sm transition ${isFav ? 'text-crimson-bright' : 'text-white/80'}">${isFav ? '♥' : '♡'}</button>
                             ${slides.length > 1 ? `
@@ -1380,7 +1393,12 @@
             const copyLinkBtn = document.getElementById('detail-copy-link-btn');
             if (copyLinkBtn) {
                 copyLinkBtn.onclick = () => {
-                    navigator.clipboard?.writeText(window.location.href);
+                    const ta = document.createElement('textarea');
+                    ta.value = window.location.href;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
                     showToast('Link del producto copiado.');
                 };
             }
@@ -1780,11 +1798,38 @@
                                 🖨️ Comprobante / Ticket
                             </button>
                         </div>
+                        <div class="pt-2 border-t border-white/10 space-y-1.5">
+                            <label class="block text-[10px] uppercase tracking-wider text-ash font-semibold">Nota interna (solo admin)</label>
+                            <div class="flex gap-2">
+                                <input type="text" data-order-note-input="${o.id}" value="${String(o.internalNote || '').replace(/"/g, '&quot;')}" placeholder="Ej: Retira el viernes por la tarde..." class="flex-1 px-3 py-1.5 rounded-lg bg-carbon border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
+                                <button type="button" data-save-order-note="${o.id}" class="px-3 py-1.5 rounded-lg bg-crimson hover:bg-crimson-bright text-[11px] font-semibold text-chalk transition shrink-0">Guardar nota</button>
+                            </div>
+                        </div>
                     </div>
                 `).join('');
 
             ordersBox.querySelectorAll('[data-print-receipt]').forEach(btn => {
                 btn.onclick = () => printOrderReceipt(btn.dataset.printReceipt);
+            });
+
+            const persistOrderNote = (orderId) => {
+                const order = orders.find(x => x.id === orderId);
+                const inp = ordersBox.querySelector(`[data-order-note-input="${orderId}"]`);
+                if (!order || !inp) return;
+                order.internalNote = inp.value.trim();
+                saveData(STORAGE_KEYS.orders, orders);
+                showToast('Nota interna guardada.');
+            };
+            ordersBox.querySelectorAll('[data-save-order-note]').forEach(btn => {
+                btn.onclick = () => persistOrderNote(btn.dataset.saveOrderNote);
+            });
+            ordersBox.querySelectorAll('[data-order-note-input]').forEach(inp => {
+                inp.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        persistOrderNote(inp.dataset.orderNoteInput);
+                    }
+                });
             });
 
             ordersBox.querySelectorAll('[data-order-status]').forEach(sel => {
@@ -1867,10 +1912,16 @@
                     <tbody class="divide-y divide-white/5">
                         ${products.map(p => `
                             <tr>
-                                <td class="py-2 pr-3 font-medium text-chalk">${p.name}</td>
+                                <td class="py-2 pr-3 font-medium text-chalk">${p.featured ? '<span class="text-amber-400 mr-1" title="Más vendido">★</span>' : ''}${p.name}</td>
                                 <td class="py-2 pr-3 text-ash">${p.cat}</td>
                                 <td class="py-2 pr-3">${formatARS(p.price)}</td>
-                                <td class="py-2 pr-3">${p.stock}</td>
+                                <td class="py-2 pr-3">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button" data-quick-stock-dec="${p.id}" class="w-6 h-6 rounded-lg bg-graphite hover:bg-crimson text-chalk font-bold flex items-center justify-center transition" title="Restar 1">−</button>
+                                        <span class="w-7 text-center font-semibold ${Number(p.stock) <= 3 ? 'text-amber-300' : 'text-chalk'}">${p.stock}</span>
+                                        <button type="button" data-quick-stock-inc="${p.id}" class="w-6 h-6 rounded-lg bg-graphite hover:bg-emerald-600 text-chalk font-bold flex items-center justify-center transition" title="Sumar 1">+</button>
+                                    </div>
+                                </td>
                                 <td class="py-2 pr-3">${p.active && p.stock > 0 ? '<span class="text-emerald-400">Activo</span>' : '<span class="text-amber-400">Pausado/Sin stock</span>'}</td>
                                 <td class="py-2 flex gap-2">
                                     <button data-edit-prod="${p.id}" class="text-sky-400 hover:underline">Editar</button>
@@ -1881,6 +1932,24 @@
                     </tbody>
                 </table>
             `;
+            document.querySelectorAll('[data-quick-stock-dec]').forEach(btn => btn.onclick = () => {
+                const p = products.find(x => x.id === btn.dataset.quickStockDec);
+                if (!p || Number(p.stock) <= 0) return;
+                p.stock = Math.max(0, Number(p.stock) - 1);
+                saveData(STORAGE_KEYS.products, products);
+                renderCatalog();
+                renderAdminSystem();
+                showToast(`Stock de "${p.name}": ${p.stock} u.`);
+            });
+            document.querySelectorAll('[data-quick-stock-inc]').forEach(btn => btn.onclick = () => {
+                const p = products.find(x => x.id === btn.dataset.quickStockInc);
+                if (!p) return;
+                p.stock = Number(p.stock || 0) + 1;
+                saveData(STORAGE_KEYS.products, products);
+                renderCatalog();
+                renderAdminSystem();
+                showToast(`Stock de "${p.name}": ${p.stock} u.`);
+            });
             document.querySelectorAll('[data-edit-prod]').forEach(btn => btn.onclick = () => openEditProductModal(btn.dataset.editProd));
             document.querySelectorAll('[data-toggle-prod]').forEach(btn => btn.onclick = () => {
                 const p = products.find(x => x.id === btn.dataset.toggleProd);
@@ -2024,6 +2093,7 @@
             document.getElementById('ep-old-price').value = p.oldPrice || '';
             document.getElementById('ep-stock').value = p.stock;
             document.getElementById('ep-desc').value = p.desc || '';
+            document.getElementById('ep-featured').checked = Boolean(p.featured);
             renderEditMediaList(p);
             document.getElementById('edit-product-modal').classList.remove('hidden');
         }
@@ -2194,7 +2264,35 @@
                 btn.onclick = () => document.getElementById(btn.dataset.target)?.classList.add('hidden');
             });
 
-            // Cart Drawer open/close
+            // Cart Drawer open/close & controls
+            document.getElementById('cart-btn').onclick = () => {
+                renderCart();
+                document.getElementById('cart-drawer').classList.remove('hidden');
+            };
+            document.getElementById('close-cart-btn').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
+            document.getElementById('cart-backdrop').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
+            document.getElementById('cart-delivery').onchange = renderCart;
+            document.getElementById('cart-payment').onchange = renderCart;
+            document.getElementById('copy-alias-btn').onclick = () => {
+                const aliasText = siteConfig.alias || 'zato.detailing';
+                const ta = document.createElement('textarea');
+                ta.value = aliasText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Alias copiado: ' + aliasText);
+            };
+            document.getElementById('transfer-proof-input').onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const data = await compressImageFile(file, 900, 0.72);
+                transferProofData = { name: file.name, type: file.type, data };
+                const st = document.getElementById('transfer-proof-status');
+                st.textContent = `Comprobante listo: ${file.name}`;
+                st.classList.remove('hidden');
+            };
+
             document.getElementById('np-images').onchange = async (e) => {
                 const files = Array.from(e.target.files);
                 if (!files.length) return;
@@ -2234,6 +2332,61 @@
                 document.getElementById('home-view').classList.remove('hidden');
             };
             document.getElementById('catalog-search').oninput = renderCatalog;
+            const searchInputEl = document.getElementById('catalog-search');
+            const searchSugBox = document.getElementById('catalog-search-suggestions');
+            const hideSearchSuggestions = () => searchSugBox && searchSugBox.classList.add('hidden');
+            if (searchInputEl && searchSugBox) {
+                searchInputEl.addEventListener('input', () => {
+                    const q = searchInputEl.value.trim().toLowerCase();
+                    if (q.length < 2) {
+                        hideSearchSuggestions();
+                        searchSugBox.innerHTML = '';
+                        return;
+                    }
+                    const matches = products
+                        .filter(p => p.active && Number(p.stock) > 0 && (`${p.name} ${p.cat} ${p.desc || ''}`.toLowerCase().includes(q)))
+                        .slice(0, 6);
+                    if (matches.length === 0) {
+                        searchSugBox.innerHTML = `<p class="px-3.5 py-3 text-[11px] text-ash text-center">Sin coincidencias para "${searchInputEl.value.trim()}"</p>`;
+                    } else {
+                        searchSugBox.innerHTML = matches.map(p => {
+                            const slide = getProductSlides(p)[0];
+                            const hasOffer = Number(p.oldPrice) > Number(p.price);
+                            const thumb = slide && slide.type && slide.type.startsWith('image/')
+                                ? `<img src="${slide.data}" alt="${p.name}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-white/10">`
+                                : `<div class="w-10 h-10 rounded-lg bg-graphite border border-white/10 flex items-center justify-center text-[10px] font-bold text-crimson-bright shrink-0">${(p.cat || 'Z').charAt(0).toUpperCase()}</div>`;
+                            return `
+                                <button type="button" data-sug-open="${p.id}" class="w-full px-3 py-2.5 flex items-center gap-3 text-left hover:bg-crimson/20 transition">
+                                    ${thumb}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-semibold text-chalk truncate">${p.featured ? '<span class="text-amber-400 mr-1">★</span>' : ''}${p.name}</p>
+                                        <p class="text-[10px] text-ash truncate">${p.cat}</p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        ${hasOffer ? `<span class="block text-[9px] text-ash line-through">${formatARS(p.oldPrice)}</span>` : ''}
+                                        <span class="text-xs font-bold ${hasOffer ? 'text-crimson-bright' : 'text-chalk'}">${formatARS(p.price)}</span>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('');
+                        searchSugBox.querySelectorAll('[data-sug-open]').forEach(btn => {
+                            btn.onclick = () => {
+                                openDetailView(btn.dataset.sugOpen);
+                                hideSearchSuggestions();
+                            };
+                        });
+                    }
+                    searchSugBox.classList.remove('hidden');
+                });
+                searchInputEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') hideSearchSuggestions();
+                });
+                document.addEventListener('click', (e) => {
+                    if (!searchInputEl.contains(e.target) && !searchSugBox.contains(e.target)) {
+                        hideSearchSuggestions();
+                    }
+                });
+            }
             document.getElementById('catalog-category-filter').onchange = renderCatalog;
             const sortSelect = document.getElementById('catalog-sort');
             if (sortSelect) sortSelect.onchange = renderCatalog;
@@ -2325,6 +2478,7 @@
                     status: 'Pendiente',
                     loyaltyCounted: false,
                     stockDeducted: true,
+                    internalNote: '',
                     total
                 };
                 orders.push(order);
@@ -2527,7 +2681,7 @@
                     return;
                 }
                 const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-                const header = ['N° Pedido', 'Fecha', 'Cliente', 'Email', 'Productos', 'Entrega', 'Dirección', 'Pago', 'Estado', 'Total (ARS)'];
+                const header = ['N° Pedido', 'Fecha', 'Cliente', 'Email', 'Productos', 'Entrega', 'Dirección', 'Pago', 'Estado', 'Total (ARS)', 'Nota Interna'];
                 const rows = orders.map(o => [
                     '#' + (o.id || '').slice(-5),
                     o.date || '',
@@ -2538,7 +2692,8 @@
                     o.address || '',
                     o.payment || '',
                     o.status || '',
-                    o.total || 0
+                    o.total || 0,
+                    o.internalNote || ''
                 ]);
                 const csvContent = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(';')).join('\n');
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2628,6 +2783,7 @@
                     oldPrice: Number(document.getElementById('np-old-price').value) || 0,
                     stock: Number(document.getElementById('np-stock').value) || 0,
                     desc: document.getElementById('np-desc').value.trim(),
+                    featured: Boolean(document.getElementById('np-featured').checked),
                     active: true,
                     media: [...newProductPendingMedia]
                 };
@@ -2654,6 +2810,7 @@
                 p.oldPrice = Number(document.getElementById('ep-old-price').value) || 0;
                 p.stock = Number(document.getElementById('ep-stock').value) || 0;
                 p.desc = document.getElementById('ep-desc').value.trim();
+                p.featured = Boolean(document.getElementById('ep-featured').checked);
                 saveData(STORAGE_KEYS.products, products);
                 document.getElementById('edit-product-modal').classList.add('hidden');
                 populateCategories();
