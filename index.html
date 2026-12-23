@@ -756,6 +756,21 @@
                             </div>
                         </div>
 
+                        <div class="p-4 rounded-xl bg-obsidian border border-sky-500/35 space-y-3">
+                            <h4 class="font-serif text-base font-bold text-sky-300">Subida automática de fotos (Cloudinary)</h4>
+                            <p class="text-[11px] text-ash">Cargá tu <strong>Cloud Name</strong> y tu <strong>Upload Preset (Unsigned)</strong> de Cloudinary. Al subir una foto en tu web, se guarda automáticamente en Cloudinary y Firebase solo guarda el link (¡ilimitado!).</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] text-ash mb-1">Cloud Name</label>
+                                    <input id="cfg-cloudinary-cloud" placeholder="Ej: dxxxxxx" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-ash mb-1">Upload Preset (Unsigned)</label>
+                                    <input id="cfg-cloudinary-preset" placeholder="Ej: zato_unsigned" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2">
                             <h4 class="font-serif text-base font-bold text-chalk">Términos y Condiciones</h4>
                             <p class="text-[11px] text-ash">Editá el texto legal que ven los clientes desde el footer y el formulario de registro.</p>
@@ -901,6 +916,8 @@
             emailjsPublicKey: '',
             emailjsServiceId: '',
             emailjsTemplateId: '',
+            cloudinaryCloudName: '',
+            cloudinaryUploadPreset: '',
             termsText: DEFAULT_TERMS_TEXT,
             maintenanceMode: false,
             maintenanceText: '⏸️ La tienda se encuentra temporalmente en pausa. Podés recorrer el catálogo, pero los pedidos están suspendidos por el momento.',
@@ -976,7 +993,7 @@
             window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
         }
 
-        function compressImageFile(file, maxSize = 1000, quality = 0.72) {
+        function compressImageFile(file, maxSize = 650, quality = 0.6) {
             return new Promise((resolve, reject) => {
                 if (!file.type || !file.type.startsWith('image/')) {
                     const reader = new FileReader();
@@ -1009,6 +1026,31 @@
                 reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
+        }
+
+        async function uploadImageSmart(file, maxSize = 900, quality = 0.72) {
+            const cloudName = (siteConfig.cloudinaryCloudName || '').trim();
+            const preset = (siteConfig.cloudinaryUploadPreset || '').trim();
+            if (cloudName && preset) {
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('upload_preset', preset);
+                    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/auto/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (!res.ok) throw new Error('Error de Cloudinary: ' + res.status);
+                    const json = await res.json();
+                    if (json.secure_url) {
+                        return json.secure_url;
+                    }
+                } catch (err) {
+                    console.error('Error subiendo a Cloudinary:', err);
+                    showToast('⚠️ No se pudo subir a Cloudinary. Revisá Cloud Name / Upload Preset (se usó compresión local).');
+                }
+            }
+            return await compressImageFile(file, maxSize, quality);
         }
 
         // Estado global de la tienda
@@ -1915,6 +1957,8 @@
             document.getElementById('cfg-emailjs-public').value = siteConfig.emailjsPublicKey || '';
             document.getElementById('cfg-emailjs-service').value = siteConfig.emailjsServiceId || '';
             document.getElementById('cfg-emailjs-template').value = siteConfig.emailjsTemplateId || '';
+            document.getElementById('cfg-cloudinary-cloud').value = siteConfig.cloudinaryCloudName || '';
+            document.getElementById('cfg-cloudinary-preset').value = siteConfig.cloudinaryUploadPreset || '';
             document.getElementById('cfg-terms-text').value = siteConfig.termsText || DEFAULT_TERMS_TEXT;
             document.getElementById('cfg-announcement-text').value = siteConfig.announcementText || '';
             document.getElementById('cfg-cutoff-hour').value = siteConfig.cutoffHour ?? 15;
@@ -2150,29 +2194,32 @@
             });
 
             // Cart Drawer open/close
-            document.getElementById('cart-btn').onclick = () => document.getElementById('cart-drawer').classList.remove('hidden');
-            document.getElementById('close-cart-btn').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
-            document.getElementById('cart-backdrop').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
-            document.getElementById('cart-delivery').onchange = renderCart;
-            document.getElementById('cart-payment').onchange = renderCart;
-
-            document.getElementById('copy-alias-btn').onclick = () => {
-                const alias = siteConfig.alias || 'zato.detailing';
-                navigator.clipboard?.writeText(alias);
-                showToast(`Alias "${alias}" copiado.`);
+            document.getElementById('np-images').onchange = async (e) => {
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+                showToast('Subiendo imagen...');
+                for (const file of files) {
+                    const urlOrData = await uploadImageSmart(file, 650, 0.6);
+                    newProductPendingMedia.push({ name: file.name, type: file.type, data: urlOrData });
+                    renderNewProdPreview();
+                }
+                showToast('Imagen lista para publicar.');
             };
-
-            document.getElementById('transfer-proof-input').onchange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    transferProofData = { name: file.name, type: file.type, data: reader.result };
-                    const st = document.getElementById('transfer-proof-status');
-                    st.textContent = `Comprobante listo: ${file.name}`;
-                    st.classList.remove('hidden');
-                };
-                reader.readAsDataURL(file);
+            document.getElementById('ep-media-input').onchange = async (e) => {
+                const p = products.find(x => x.id === document.getElementById('ep-id').value);
+                if (!p) return;
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+                if (!Array.isArray(p.media)) p.media = [];
+                showToast('Subiendo imagen...');
+                for (const file of files) {
+                    const urlOrData = await uploadImageSmart(file, 650, 0.6);
+                    p.media.push({ name: file.name, type: file.type, data: urlOrData });
+                }
+                saveData(STORAGE_KEYS.products, products);
+                renderEditMediaList(p);
+                renderCatalog();
+                showToast('Imagen subida y guardada en la nube.');
             };
 
             // Navigation
@@ -2557,7 +2604,7 @@
 
             document.getElementById('np-images').onchange = (e) => {
                 Array.from(e.target.files).forEach(file => {
-                    compressImageFile(file, 1000, 0.72).then(data => {
+                    compressImageFile(file, 650, 0.6).then(data => {
                         newProductPendingMedia.push({ name: file.name, type: file.type, data });
                         renderNewProdPreview();
                     });
@@ -2608,7 +2655,7 @@
                 if (!p) return;
                 if (!Array.isArray(p.media)) p.media = [];
                 Array.from(e.target.files).forEach(file => {
-                    compressImageFile(file, 1000, 0.72).then(data => {
+                    compressImageFile(file, 650, 0.6).then(data => {
                         p.media.push({ name: file.name, type: file.type, data });
                         saveData(STORAGE_KEYS.products, products);
                         renderEditMediaList(p);
@@ -2639,7 +2686,8 @@
             document.getElementById('cfg-logo-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                siteConfig.logoData = await compressImageFile(file, 400, 0.8);
+                showToast('Subiendo logo...');
+                siteConfig.logoData = await uploadImageSmart(file, 400, 0.8);
                 applySiteConfig();
                 saveData(STORAGE_KEYS.config, siteConfig);
                 showToast('Logo actualizado y guardado en la nube.');
@@ -2652,7 +2700,8 @@
             document.getElementById('cfg-banner-input').onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                siteConfig.heroBannerData = await compressImageFile(file, 1280, 0.7);
+                showToast('Subiendo banner...');
+                siteConfig.heroBannerData = await uploadImageSmart(file, 1280, 0.7);
                 applySiteConfig();
                 saveData(STORAGE_KEYS.config, siteConfig);
                 showToast('Banner actualizado y guardado en la nube.');
@@ -2696,6 +2745,8 @@
                 siteConfig.emailjsPublicKey = document.getElementById('cfg-emailjs-public').value.trim();
                 siteConfig.emailjsServiceId = document.getElementById('cfg-emailjs-service').value.trim();
                 siteConfig.emailjsTemplateId = document.getElementById('cfg-emailjs-template').value.trim();
+                siteConfig.cloudinaryCloudName = document.getElementById('cfg-cloudinary-cloud').value.trim();
+                siteConfig.cloudinaryUploadPreset = document.getElementById('cfg-cloudinary-preset').value.trim();
                 siteConfig.termsText = document.getElementById('cfg-terms-text').value.trim() || DEFAULT_TERMS_TEXT;
                 siteConfig.announcementText = document.getElementById('cfg-announcement-text').value.trim();
                 siteConfig.cutoffHour = Math.min(23, Math.max(0, Number(document.getElementById('cfg-cutoff-hour').value) || 15));
@@ -2767,12 +2818,24 @@
             const docName = CLOUD_MAP[localKey];
             if (!docName) return;
             try {
+                const serialized = JSON.stringify(value);
+                const approxBytes = new Blob([serialized]).size;
+                if (approxBytes > 950000) {
+                    console.warn(`Documento ${docName} demasiado grande (${Math.round(approxBytes / 1024)} KB)`);
+                    if (typeof showToast === 'function') {
+                        showToast(`⚠️ Las fotos ocupan demasiado (${Math.round(approxBytes / 1024)} KB). Quitá alguna foto vieja o usá imágenes más livianas.`);
+                    }
+                    return;
+                }
                 await setDoc(doc(db, 'zato_store', docName), {
-                    data: JSON.stringify(value),
+                    data: serialized,
                     updatedAt: Date.now()
                 });
             } catch (err) {
                 console.error('Error guardando en Firebase:', err);
+                if (typeof showToast === 'function') {
+                    showToast('⚠️ No se pudo guardar en la nube. Revisá el tamaño de las fotos.');
+                }
             }
         };
 
