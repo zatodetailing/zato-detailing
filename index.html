@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="8Gw1kHk0pogS7BJPSss643-Ztb2jZBjz6CiWxzhfJ3U" />
+    <meta name="description" content="Insumos profesionales de estética automotriz en CABA y GBA. Envíos en el día y retiros en Paternal o Villa Urquiza.">
+    <meta property="og:title" content="Zato Detailing | Luxury Automotive Care">
+    <meta property="og:description" content="Insumos profesionales de estética automotriz. Envíos en el día, Uber Moto y retiros sin cargo en Paternal o Villa Urquiza.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23B91C1C'/><text x='50%25' y='68%25' font-size='60' text-anchor='middle' fill='%23F5F5F7' font-family='serif' font-weight='bold'>Z</text></svg>">
     <title>Zato Detailing | Luxury Automotive Care</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
@@ -45,6 +51,16 @@
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden px-5 py-3 rounded-xl bg-carbon border border-crimson/60 text-xs font-medium text-chalk shadow-2xl transition-all duration-300 max-w-[92vw] text-center"></div>
 
+    <!-- Maintenance Mode Banner -->
+    <div id="maintenance-banner" class="hidden bg-amber-500 text-black text-[11px] sm:text-xs font-bold text-center py-2.5 px-4 shadow-lg">
+        ⏸️ La tienda se encuentra temporalmente en pausa. Podés recorrer el catálogo, pero los pedidos están suspendidos por el momento.
+    </div>
+
+    <!-- Top Announcement Bar -->
+    <div id="top-countdown-bar" class="bg-crimson text-chalk text-[10px] sm:text-[11px] font-medium tracking-wider uppercase text-center py-2 px-4">
+        Envíos en el día a CABA y GBA · Retiros sin cargo en Paternal y Villa Urquiza · 10% OFF en tu pedido nº 11
+    </div>
+
     <!-- Header -->
     <header class="sticky top-0 z-50 glass border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
@@ -63,6 +79,7 @@
             <nav class="hidden md:flex items-center gap-6 text-xs uppercase tracking-widest text-ash">
                 <a href="#catalogo" class="hover:text-chalk transition">Catálogo</a>
                 <a href="#servicios" class="hover:text-chalk transition">Envíos y Pagos</a>
+                <a href="#faq" class="hover:text-chalk transition">Preguntas</a>
                 <a href="#contacto" class="hover:text-chalk transition">Contacto</a>
             </nav>
 
@@ -116,294 +133,305 @@
         <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
                 <div>
-                    <p class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Tienda Oficial</p>
-                    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-1">Catálogo de Productos</h2>
+                    <p id="catalog-badge" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Tienda Oficial</p>
+                    <h2 id="catalog-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-1">Catálogo de Productos</h2>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-                    <input id="catalog-search" type="search" placeholder="Buscar producto..." class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
-                    <select id="catalog-category-filter" class="w-full sm:w-52 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
+                    <input id="catalog-search" type="search" placeholder="Buscar producto..." class="w-full sm:w-52 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
+                    <select id="catalog-category-filter" class="w-full sm:w-44 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
                         <option value="all">Todas las categorías</option>
                     </select>
+                    <select id="catalog-sort" class="w-full sm:w-44 px-4 py-2.5 rounded-xl bg-carbon border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
+                        <option value="featured">Ordenar: Destacados</option>
+                        <option value="price-asc">Menor precio</option>
+                        <option value="price-desc">Mayor precio</option>
+                        <option value="name-asc">Nombre A - Z</option>
+                    </select>
+                    <button id="catalog-fav-filter-btn" type="button" class="px-4 py-2.5 rounded-xl bg-carbon border border-white/15 hover:border-crimson text-xs font-medium text-chalk transition shrink-0">
+                        ♡ Favoritos (<span id="fav-filter-count">0</span>)
+                    </button>
                 </div>
             </div>
 
             <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
-            <p id="catalog-empty" class="hidden text-center text-sm text-ash py-16">No se encontraron productos que coincidan con tu búsqueda.</p>
+            <div id="catalog-empty" class="hidden text-center py-16 text-sm text-ash">
+                No se encontraron productos que coincidan con tu búsqueda.
+            </div>
         </section>
 
-        <!-- Services / Shipping & Payment Info -->
-        <section id="servicios" class="border-t border-white/10 bg-carbon/50">
+        <!-- Servicios / Envíos y Pagos -->
+        <section id="servicios" class="border-t border-white/10 bg-carbon/30">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <p id="svc-badge" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Cómo Comprar</p>
+                    <h2 id="svc-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-1">Envíos, Retiros y Pagos</h2>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="p-6 rounded-2xl bg-carbon border border-white/10">
-                        <h3 id="svc1-title" class="font-serif text-xl font-bold text-chalk mb-2">Envíos en el Día</h3>
-                        <p id="svc1-desc" class="text-xs text-ash leading-relaxed">
-                            Ingresá tu dirección en el carrito y calculamos automáticamente tu zona y costo de envío. También disponible <strong class="text-chalk">Uber Moto</strong> (gestiona Zato, abona el cliente).
-                        </p>
+                    <div class="p-6 rounded-2xl bg-carbon border border-white/10 space-y-2">
+                        <div class="text-2xl">🚚</div>
+                        <h3 id="svc1-title" class="font-serif text-xl font-bold text-chalk">Envíos en el Día</h3>
+                        <p id="svc1-desc" class="text-xs text-ash leading-relaxed">Ingresá tu dirección en el carrito y calculamos automáticamente tu zona y costo de envío. También disponible Uber Moto (gestiona Zato, abona el cliente).</p>
                     </div>
-                    <div class="p-6 rounded-2xl bg-carbon border border-white/10">
-                        <h3 id="svc2-title" class="font-serif text-xl font-bold text-chalk mb-2">Puntos de Retiro</h3>
-                        <p id="svc2-desc" class="text-xs text-ash leading-relaxed">
-                            Retirá sin cargo en persona por <strong class="text-chalk">Paternal</strong> o <strong class="text-chalk">Villa Urquiza</strong> (coordinando horario previamente por WhatsApp).
-                        </p>
+                    <div class="p-6 rounded-2xl bg-carbon border border-white/10 space-y-2">
+                        <div class="text-2xl">📍</div>
+                        <h3 id="svc2-title" class="font-serif text-xl font-bold text-chalk">Puntos de Retiro</h3>
+                        <p id="svc2-desc" class="text-xs text-ash leading-relaxed">Retirá sin cargo en persona por Paternal o Villa Urquiza (coordinando horario previamente por WhatsApp).</p>
                     </div>
-                    <div class="p-6 rounded-2xl bg-carbon border border-white/10">
-                        <h3 id="svc3-title" class="font-serif text-xl font-bold text-chalk mb-2">Medios de Pago</h3>
-                        <p id="svc3-desc" class="text-xs text-ash leading-relaxed">
-                            Aceptamos <strong class="text-chalk">Transferencia Bancaria</strong> (adjuntando comprobante en el carrito) y <strong class="text-chalk">Efectivo</strong> exclusivamente al retirar en persona.
-                        </p>
+                    <div class="p-6 rounded-2xl bg-carbon border border-white/10 space-y-2">
+                        <div class="text-2xl">💳</div>
+                        <h3 id="svc3-title" class="font-serif text-xl font-bold text-chalk">Medios de Pago</h3>
+                        <p id="svc3-desc" class="text-xs text-ash leading-relaxed">Aceptamos Transferencia Bancaria (adjuntando comprobante en el carrito) y Efectivo exclusivamente al retirar en persona.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Contact Section -->
-        <section id="contacto" class="border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 flex flex-col md:flex-row items-center justify-between gap-8">
-                <div>
-                    <p id="contact-badge" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Atención Personalizada</p>
-                    <h2 id="contact-title" class="font-serif text-3xl font-bold text-chalk mt-1">¿Necesitás asesoramiento?</h2>
-                    <p id="contact-desc" class="text-xs sm:text-sm text-ash mt-2 max-w-xl">Escribinos para armar tu rutina de detailing ideal o consultar disponibilidad en Paternal y Villa Urquiza.</p>
+        <!-- FAQ -->
+        <section id="faq" class="border-t border-white/10">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
+                <div class="text-center mb-10">
+                    <p id="faq-badge" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Ayuda</p>
+                    <h2 id="faq-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-1">Preguntas Frecuentes</h2>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <button id="open-inquiry-btn" class="px-5 py-3 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">
+                <div class="space-y-3 text-xs">
+                    <details class="p-4 rounded-2xl bg-carbon border border-white/10 group">
+                        <summary class="font-semibold text-chalk cursor-pointer list-none flex justify-between items-center">
+                            <span id="faq1-q">¿Cuánto tarda el envío en el día?</span>
+                            <span class="text-crimson-bright">+</span>
+                        </summary>
+                        <p id="faq1-a" class="text-ash mt-2 leading-relaxed">Los envíos en el día a CABA y GBA se coordinan según la zona detectada en tu carrito (CABA, Zona 1, Zona 2 o Zona 3) y la franja horaria disponible.</p>
+                    </details>
+                    <details class="p-4 rounded-2xl bg-carbon border border-white/10 group">
+                        <summary class="font-semibold text-chalk cursor-pointer list-none flex justify-between items-center">
+                            <span id="faq2-q">¿Cómo funciona el Programa de Fidelidad?</span>
+                            <span class="text-crimson-bright">+</span>
+                        </summary>
+                        <p id="faq2-a" class="text-ash mt-2 leading-relaxed">Cada pedido confirmado suma 1 sello en tu cuenta. Al llegar a 10 sellos, tu pedido nº 11 tiene un 10% de descuento automático en el carrito.</p>
+                    </details>
+                    <details class="p-4 rounded-2xl bg-carbon border border-white/10 group">
+                        <summary class="font-semibold text-chalk cursor-pointer list-none flex justify-between items-center">
+                            <span id="faq3-q">¿Dónde puedo retirar sin cargo?</span>
+                            <span class="text-crimson-bright">+</span>
+                        </summary>
+                        <p id="faq3-a" class="text-ash mt-2 leading-relaxed">Podés retirar sin costo por Paternal o Villa Urquiza (CABA), siempre coordinando previamente día y horario por WhatsApp.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contacto -->
+        <section id="contacto" class="border-t border-white/10 bg-carbon/30">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 py-16 sm:py-20 text-center space-y-4">
+                <p id="contact-badge" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold">Atención Personalizada</p>
+                <h2 id="contact-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk">¿Necesitás asesoramiento?</h2>
+                <p id="contact-desc" class="text-sm text-ash">Escribinos para armar tu rutina de detailing ideal o consultar disponibilidad en Paternal y Villa Urquiza.</p>
+                <div class="pt-3">
+                    <button id="open-inquiry-btn" class="px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white transition shadow-lg">
                         Consultar por WhatsApp
                     </button>
-                    <a href="https://www.instagram.com/zato.detailing/" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-graphite hover:bg-white/10 border border-white/15 text-xs font-medium text-chalk transition">
-                        Instagram
-                    </a>
-                    <a href="https://www.tiktok.com/@zato.detailing" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-graphite hover:bg-white/10 border border-white/15 text-xs font-medium text-chalk transition">
-                        TikTok
-                    </a>
-                    <a href="https://www.facebook.com/profile.php?id=61597747013283" target="_blank" rel="noopener noreferrer" class="px-4 py-3 rounded-xl bg-graphite hover:bg-white/10 border border-white/15 text-xs font-medium text-chalk transition">
-                        Facebook
-                    </a>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- PRODUCT DETAIL VIEW -->
-    <main id="detail-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <!-- DETAIL VIEW -->
+    <main id="detail-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <button id="back-to-catalog-btn" class="mb-6 inline-flex items-center gap-2 text-xs text-ash hover:text-chalk transition">
             ← Volver al catálogo
         </button>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-            <!-- Gallery -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
             <div class="space-y-3">
-                <div id="detail-main-media" class="relative aspect-square rounded-2xl bg-carbon border border-white/10 overflow-hidden flex items-center justify-center"></div>
-                <div id="detail-thumbs" class="flex gap-2 overflow-x-auto pb-1 scrollbar-thin"></div>
+                <div id="detail-main-media" class="relative aspect-square rounded-2xl overflow-hidden bg-carbon border border-white/10"></div>
+                <div id="detail-thumbs" class="flex gap-2 overflow-x-auto scrollbar-thin pb-1"></div>
             </div>
-            <!-- Info -->
-            <div class="flex flex-col justify-center space-y-5">
-                <div>
-                    <span id="detail-cat" class="inline-block px-3 py-1 rounded-full bg-crimson/15 border border-crimson/30 text-[10px] uppercase tracking-widest text-crimson-bright font-semibold"></span>
-                    <h1 id="detail-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk mt-3"></h1>
-                    <p id="detail-size" class="text-xs text-ash mt-1"></p>
-                </div>
-                <div class="flex items-baseline gap-3">
-                    <span id="detail-price" class="text-3xl font-bold text-chalk"></span>
-                    <span id="detail-stock" class="text-xs text-emerald-400 font-medium"></span>
-                </div>
+            <div class="flex flex-col justify-center space-y-4">
+                <span id="detail-cat" class="text-[11px] uppercase tracking-[0.2em] text-crimson-bright font-semibold"></span>
+                <h1 id="detail-title" class="font-serif text-3xl sm:text-4xl font-bold text-chalk"></h1>
+                <p id="detail-size" class="text-xs text-ash"></p>
+                <div id="detail-price" class="text-2xl sm:text-3xl font-bold text-chalk"></div>
+                <p id="detail-stock" class="text-xs text-emerald-400 font-medium"></p>
                 <p id="detail-desc" class="text-sm text-ash leading-relaxed"></p>
                 <div class="flex flex-wrap items-center gap-3 pt-2">
                     <button id="detail-add-cart-btn" class="flex-1 min-w-[200px] px-6 py-3.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs sm:text-sm font-semibold text-chalk transition shadow-lg shadow-crimson/20">
                         Agregar al carrito
                     </button>
+                    <button id="detail-share-wa-btn" type="button" class="px-4 py-3.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+                        Compartir WA
+                    </button>
+                    <button id="detail-copy-link-btn" type="button" class="px-4 py-3.5 rounded-xl bg-graphite hover:bg-white/10 border border-white/15 text-xs font-medium text-chalk transition">
+                        Copiar link
+                    </button>
                 </div>
             </div>
         </div>
+        <section id="related-products-section" class="hidden mt-14 pt-10 border-t border-white/10">
+            <h2 class="font-serif text-2xl font-bold text-chalk mb-6">Productos Relacionados</h2>
+            <div id="related-products-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-white/10 bg-carbon/40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ash">
-            <div>
-                <p id="footer-brand" class="font-serif text-sm font-bold text-chalk">ZATO DETAILING</p>
-                <p id="footer-copy" class="mt-1">© 2026 Zato Detailing. Todos los derechos reservados.</p>
+    <!-- FOOTER -->
+    <footer class="border-t border-white/10 bg-carbon/50 py-10 px-4 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ash">
+            <div class="text-center sm:text-left">
+                <p id="footer-brand" class="font-serif text-base font-bold text-chalk">ZATO DETAILING</p>
+                <p id="footer-copy" class="mt-1 text-[11px]">© 2026 Zato Detailing. Todos los derechos reservados.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-4">
-                <a href="https://www.instagram.com/zato.detailing/" target="_blank" rel="noopener noreferrer" class="hover:text-chalk transition">Instagram</a>
-                <a href="https://www.tiktok.com/@zato.detailing" target="_blank" rel="noopener noreferrer" class="hover:text-chalk transition">TikTok</a>
-                <a href="https://www.facebook.com/profile.php?id=61597747013283" target="_blank" rel="noopener noreferrer" class="hover:text-chalk transition">Facebook</a>
-                <button id="open-terms-footer-btn" class="hover:text-chalk underline transition">Términos y Condiciones</button>
+            <div class="flex items-center gap-4">
+                <button id="open-terms-footer-btn" type="button" class="hover:text-chalk underline transition">Términos y Condiciones</button>
             </div>
         </div>
     </footer>
 
+    <!-- FLOATING WHATSAPP BUTTON -->
+    <a id="floating-wa-btn" href="https://wa.me/5491165964300" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" class="fixed bottom-5 right-5 z-[70] w-13 h-13 p-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xl flex items-center justify-center transition">
+        <span class="text-xl leading-none">💬</span>
+    </a>
+
     <!-- CART DRAWER -->
-    <div id="cart-drawer" class="fixed inset-0 z-[80] hidden">
-        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" id="cart-backdrop"></div>
-        <aside class="absolute right-0 top-0 h-full w-full max-w-md bg-carbon border-l border-white/10 flex flex-col shadow-2xl">
+    <div id="cart-drawer" class="fixed inset-0 z-[85] hidden">
+        <div id="cart-backdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-carbon border-l border-white/15 flex flex-col shadow-2xl">
             <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
                 <h3 class="font-serif text-xl font-bold text-chalk">Tu Carrito</h3>
-                <button id="close-cart-btn" class="p-2 text-ash hover:text-chalk">✕</button>
+                <button id="close-cart-btn" type="button" class="p-2 text-ash hover:text-chalk">✕</button>
             </div>
+            <div class="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin">
+                <div id="cart-items" class="space-y-2.5"></div>
 
-            <div class="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin">
-                <div id="cart-items" class="space-y-3"></div>
-
-                <!-- Delivery & Payment -->
-                <div id="cart-checkout-options" class="space-y-4 pt-3 border-t border-white/10">
+                <div class="space-y-3 pt-3 border-t border-white/10 text-xs">
                     <div>
-                        <label class="block text-[11px] uppercase tracking-wider text-ash mb-1.5">Modalidad de Entrega</label>
+                        <label class="block text-[11px] text-ash mb-1">Modalidad de entrega</label>
                         <select id="cart-delivery" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                            <option value="envio">Envío en el día</option>
-                            <option value="uber">Uber Moto (gestiona Zato, paga el cliente)</option>
-                            <option value="retiro-paternal">Retiro en persona — Paternal (Sin cargo)</option>
-                            <option value="retiro-urquiza">Retiro en persona — Villa Urquiza (Sin cargo)</option>
+                            <option value="retiro-paternal">Retiro sin cargo — Paternal</option>
+                            <option value="retiro-urquiza">Retiro sin cargo — Villa Urquiza</option>
+                            <option value="envio">Envío en el día (CABA y GBA)</option>
+                            <option value="uber">Uber Moto (gestiona Zato, abona cliente)</option>
                         </select>
                     </div>
 
-                    <!-- Address Autocomplete for Envío en el día -->
-                    <div id="envio-address-box" class="space-y-2 p-3.5 rounded-xl bg-obsidian border border-white/10">
-                        <label class="block text-[11px] text-ash">Ingresá tu dirección para detectar tu zona automáticamente</label>
-                        <div class="relative">
-                            <input id="cart-address-input" type="text" placeholder="Ej: Av. Triunvirato 4200, CABA" autocomplete="off" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
-                            <div id="address-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-20 max-h-48 overflow-y-auto rounded-xl bg-graphite border border-white/15 shadow-2xl divide-y divide-white/10"></div>
+                    <div id="envio-address-box" class="hidden space-y-2 p-3 rounded-xl bg-obsidian border border-white/10 relative">
+                        <label class="block text-[11px] text-ash">Ingresá tu dirección para calcular zona</label>
+                        <input id="cart-address-input" type="text" placeholder="Ej: Av. Santa Fe 1234, San Isidro" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                        <div id="address-suggestions" class="hidden absolute left-3 right-3 z-20 bg-carbon border border-white/20 rounded-xl max-h-40 overflow-y-auto shadow-xl divide-y divide-white/10"></div>
+                        <div class="flex items-center justify-between text-[11px] pt-1">
+                            <span id="detected-zone-name" class="text-ash">Zona no seleccionada</span>
+                            <strong id="detected-zone-price" class="text-emerald-400">—</strong>
                         </div>
-                        <div id="detected-zone-card" class="p-2.5 rounded-lg bg-carbon border border-white/10 text-[11px] flex items-center justify-between gap-2">
-                            <span class="text-ash">Zona detectada: <strong id="detected-zone-name" class="text-chalk">Seleccioná una dirección</strong></span>
-                            <span id="detected-zone-price" class="font-bold text-crimson-bright">—</span>
-                        </div>
-                        <a id="detected-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 text-[11px] text-sky-400 hover:underline">
-                            Ver ubicación en Google Maps ↗
-                        </a>
+                        <a id="detected-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-block text-[10px] text-sky-400 hover:underline">Ver en Google Maps ↗</a>
                     </div>
 
                     <div>
-                        <label class="block text-[11px] uppercase tracking-wider text-ash mb-1.5">Medio de Pago</label>
+                        <label class="block text-[11px] text-ash mb-1">Medio de pago</label>
                         <select id="cart-payment" class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
                             <option value="transferencia">Transferencia Bancaria</option>
                             <option value="efectivo">Efectivo (solo retiro en persona)</option>
                         </select>
-                        <p id="cash-warning" class="hidden text-[11px] text-amber-400 mt-1.5">El pago en efectivo solo está habilitado para retiros en Paternal o Villa Urquiza.</p>
+                        <p id="cash-warning" class="hidden text-[10px] text-amber-400 mt-1">El efectivo solo aplica para retiros en persona. Se cambió a Transferencia.</p>
                     </div>
 
-                    <!-- Transfer Panel -->
-                    <div id="transfer-panel" class="p-3.5 rounded-xl bg-obsidian border border-crimson/35 space-y-2.5">
+                    <div id="transfer-panel" class="p-3 rounded-xl bg-obsidian border border-white/10 space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-[10px] uppercase tracking-wider text-ash">Alias de transferencia</p>
-                                <p id="cart-alias-text" class="text-sm font-bold text-chalk">zato.detailing</p>
-                            </div>
-                            <button id="copy-alias-btn" type="button" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-white/10 border border-white/15 text-[11px] font-medium text-chalk transition">Copiar alias</button>
+                            <span class="text-[11px] text-ash">Alias: <strong id="cart-alias-text" class="text-chalk">zato.detailing</strong></span>
+                            <button id="copy-alias-btn" type="button" class="px-2.5 py-1 rounded-lg bg-graphite hover:bg-white/10 text-[10px] font-semibold text-chalk">Copiar</button>
                         </div>
                         <div>
-                            <label class="block text-[11px] text-ash mb-1">Adjuntar comprobante (imagen o PDF)</label>
-                            <input id="transfer-proof-input" type="file" accept="image/*,application/pdf" class="w-full text-[11px] text-ash file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-crimson/20 file:text-crimson-bright file:text-[11px] file:font-semibold hover:file:bg-crimson/30">
-                            <p id="transfer-proof-status" class="text-[10px] text-emerald-400 mt-1 hidden"></p>
+                            <label class="block text-[10px] text-ash mb-1">Adjuntar comprobante (opcional)</label>
+                            <input id="transfer-proof-input" type="file" accept="image/*,application/pdf" class="w-full text-[10px] text-ash">
+                            <p id="transfer-proof-status" class="hidden text-[10px] text-emerald-400 mt-1"></p>
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-[11px] uppercase tracking-wider text-ash mb-1.5">Notas adicionales (opcional)</label>
-                        <textarea id="cart-notes" rows="2" placeholder="Aclaraciones de entrega, timbre, etc." class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk"></textarea>
+                        <label class="block text-[11px] text-ash mb-1">Notas (opcional)</label>
+                        <textarea id="cart-notes" rows="2" placeholder="Ej: Horario preferido, timbre, etc." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk"></textarea>
                     </div>
                 </div>
             </div>
 
-            <div class="p-5 border-t border-white/10 bg-obsidian/70 space-y-2.5 text-xs">
-                <div class="flex justify-between text-ash"><span>Subtotal productos</span><span id="cart-subtotal">$0</span></div>
-                <div id="cart-loyalty-row" class="hidden flex justify-between text-emerald-400 font-semibold"><span>Descuento Fidelidad (Pedido nº 11 - 10%)</span><span id="cart-loyalty-discount">-$0</span></div>
-                <div class="flex justify-between text-ash"><span>Envío</span><span id="cart-shipping">$0</span></div>
-                <div class="flex justify-between text-sm font-bold text-chalk pt-2 border-t border-white/10"><span>Total estimado</span><span id="cart-total">$0</span></div>
-                <button id="send-whatsapp-order-btn" class="w-full mt-2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition shadow-lg">
+            <div class="p-5 border-t border-white/10 space-y-2 text-xs bg-obsidian/60">
+                <div class="flex justify-between text-ash"><span>Subtotal</span><span id="cart-subtotal">$0</span></div>
+                <div id="cart-loyalty-row" class="hidden flex justify-between text-emerald-400"><span>Descuento Fidelidad (10%)</span><span id="cart-loyalty-discount">-$0</span></div>
+                <div class="flex justify-between text-ash"><span>Envío</span><span id="cart-shipping">Sin cargo</span></div>
+                <div class="flex justify-between text-base font-bold text-chalk pt-2 border-t border-white/10"><span>Total</span><span id="cart-total">$0</span></div>
+                <button id="send-whatsapp-order-btn" type="button" class="w-full mt-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition shadow-lg">
                     Finalizar pedido por WhatsApp
                 </button>
-                <p class="text-[10px] text-center text-ash">El mensaje de WhatsApp se envía con productos, entrega y pago (sin precios).</p>
             </div>
         </aside>
     </div>
 
-    <!-- ACCOUNT / AUTH MODAL -->
+    <!-- ACCOUNT MODAL -->
     <div id="account-modal" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div class="w-full max-w-md rounded-2xl bg-carbon border border-white/15 p-6 shadow-2xl max-h-[92vh] overflow-y-auto scrollbar-thin">
+        <div class="w-full max-w-md rounded-2xl bg-carbon border border-white/15 p-6 shadow-2xl max-h-[90vh] overflow-y-auto scrollbar-thin">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-serif text-2xl font-bold text-chalk">Mi Cuenta</h3>
                 <button class="modal-close-btn p-2 text-ash hover:text-chalk" data-target="account-modal">✕</button>
             </div>
 
-            <!-- Logged Out View -->
-            <div id="auth-forms-view">
-                <div class="grid grid-cols-2 gap-2 mb-4 p-1 rounded-xl bg-obsidian border border-white/10">
-                    <button id="tab-login-btn" class="py-2 rounded-lg bg-crimson text-xs font-semibold text-chalk transition">Iniciar Sesión</button>
-                    <button id="tab-register-btn" class="py-2 rounded-lg text-xs font-medium text-ash hover:text-chalk transition">Crear Cuenta</button>
+            <!-- Logged out -->
+            <div id="auth-forms-view" class="space-y-4">
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian">
+                    <button id="tab-login-btn" type="button" class="py-2 rounded-lg bg-crimson text-xs font-semibold text-chalk transition">Ingresar</button>
+                    <button id="tab-register-btn" type="button" class="py-2 rounded-lg text-xs font-medium text-ash hover:text-chalk transition">Crear cuenta</button>
                 </div>
 
-                <!-- Login Form -->
                 <form id="login-form" class="space-y-3">
                     <input id="login-email" type="email" required placeholder="Correo electrónico" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
                     <input id="login-password" type="password" required placeholder="Contraseña" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Ingresar</button>
-                    <button id="open-reset-btn" type="button" class="w-full text-[11px] text-ash hover:text-crimson-bright underline transition">¿Olvidaste tu contraseña? Restablecer</button>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Iniciar Sesión</button>
+                    <button id="open-reset-btn" type="button" class="w-full text-[11px] text-ash hover:text-chalk underline">Olvidé mi contraseña</button>
                 </form>
 
-                <!-- Password Reset Panel -->
-                <div id="reset-panel" class="hidden space-y-3">
-                    <p class="text-xs text-ash">Ingresá tu email registrado para recibir un código de 6 dígitos.</p>
-                    <form id="reset-request-form" class="space-y-3">
-                        <input id="reset-email" type="email" required placeholder="Tu correo registrado" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                        <button type="submit" class="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Enviar código</button>
-                    </form>
-                    <div id="reset-code-preview" class="hidden p-3 rounded-xl bg-obsidian border border-emerald-500/40 text-[11px] text-ash space-y-1"></div>
-                    <form id="reset-confirm-form" class="hidden space-y-3 pt-2 border-t border-white/10">
-                        <input id="reset-code-input" type="text" required placeholder="Código de 6 dígitos" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                        <input id="reset-new-password" type="password" required placeholder="Nueva contraseña" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-chalk transition">Actualizar contraseña</button>
-                    </form>
-                    <button id="back-to-login-btn" type="button" class="w-full text-[11px] text-ash hover:text-chalk underline">← Volver a iniciar sesión</button>
-                </div>
-
-                <!-- Register Form -->
-                <form id="register-form" class="space-y-3 hidden">
-                    <input id="reg-name" type="text" required placeholder="Nombre completo" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
+                <form id="register-form" class="hidden space-y-3">
+                    <input id="reg-name" type="text" required placeholder="Nombre y apellido" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
                     <input id="reg-email" type="email" required placeholder="Correo electrónico" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
-                    <input id="reg-phone" type="tel" placeholder="WhatsApp (opcional, ej: +54 9 11...)" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
+                    <input id="reg-phone" type="tel" placeholder="WhatsApp (opcional)" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
                     <input id="reg-password" type="password" required placeholder="Contraseña" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
                     <label class="flex items-start gap-2 text-[11px] text-ash">
-                        <input id="reg-terms" type="checkbox" required class="mt-0.5 accent-crimson">
-                        <span>Acepto los <button id="open-terms-reg-btn" type="button" class="text-crimson-bright underline">Términos y Condiciones</button> bajo legislación argentina.</span>
-                    </label>
-                    <label class="flex items-start gap-2 text-[11px] text-ash">
                         <input id="reg-whatsapp-optin" type="checkbox" class="mt-0.5 accent-crimson">
-                        <span>Autorizo recibir novedades y promociones por WhatsApp.</span>
+                        <span>Quiero recibir novedades y promociones por WhatsApp.</span>
                     </label>
-                    <button type="submit" class="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Crear Cuenta</button>
+                    <p class="text-[10px] text-ash">Al registrarte aceptás nuestros <button id="open-terms-reg-btn" type="button" class="underline text-chalk">Términos y Condiciones</button>.</p>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Crear Cuenta</button>
                 </form>
+
+                <div id="reset-panel" class="hidden space-y-3">
+                    <form id="reset-request-form" class="space-y-3">
+                        <input id="reset-email" type="email" required placeholder="Tu email registrado" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk">Enviar código</button>
+                    </form>
+                    <div id="reset-code-preview" class="hidden p-3 rounded-xl bg-obsidian border border-white/10 text-xs text-center space-y-1"></div>
+                    <form id="reset-confirm-form" class="hidden space-y-3">
+                        <input id="reset-code-input" type="text" required placeholder="Código de 6 dígitos" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
+                        <input id="reset-new-password" type="password" required placeholder="Nueva contraseña" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Actualizar contraseña</button>
+                    </form>
+                    <button id="back-to-login-btn" type="button" class="w-full text-[11px] text-ash hover:text-chalk underline">Volver a iniciar sesión</button>
+                </div>
             </div>
 
-            <!-- Logged In View -->
-            <div id="account-profile-view" class="hidden space-y-5">
-                <div class="p-4 rounded-2xl bg-obsidian border border-white/10">
+            <!-- Logged in -->
+            <div id="account-profile-view" class="hidden space-y-4">
+                <div class="p-4 rounded-xl bg-obsidian border border-white/10">
                     <p id="profile-name" class="font-serif text-lg font-bold text-chalk"></p>
                     <p id="profile-email" class="text-xs text-ash"></p>
-                    <p id="profile-role" class="text-[11px] text-crimson-bright font-semibold mt-1"></p>
+                    <span id="profile-role" class="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-crimson/20 text-[10px] font-semibold text-crimson-bright"></span>
                 </div>
 
-                <!-- Loyalty Card (non-admin only) -->
-                <div id="loyalty-card-box" class="hidden p-4 rounded-2xl bg-gradient-to-br from-carbon to-obsidian border border-crimson/40 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-[10px] uppercase tracking-widest text-crimson-bright font-semibold">Tarjeta de Fidelidad</p>
-                            <p class="text-xs text-chalk font-bold">10 pedidos confirmados = 10% OFF en el nº 11</p>
-                        </div>
-                        <span id="loyalty-count-badge" class="px-2.5 py-1 rounded-full bg-crimson/20 text-crimson-bright text-xs font-bold">0 / 10</span>
+                <div id="loyalty-card-box" class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-chalk">Tarjeta de Fidelidad</span>
+                        <span id="loyalty-count-badge" class="text-crimson-bright font-bold">0 / 10</span>
                     </div>
-                    <div id="loyalty-stamps-grid" class="grid grid-cols-5 gap-2"></div>
+                    <div id="loyalty-stamps-grid" class="grid grid-cols-5 gap-1.5"></div>
                     <p id="loyalty-status-msg" class="text-[11px] text-ash"></p>
                 </div>
 
-                <div class="flex flex-col gap-2">
-                    <button id="profile-orders-btn" class="hidden w-full py-2.5 rounded-xl bg-graphite hover:bg-white/10 border border-white/15 text-xs font-semibold text-chalk transition">
-                        Ver Mis Pedidos / Seguimiento
-                    </button>
-                    <button id="profile-admin-btn" class="hidden w-full py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/35 border border-crimson/50 text-xs font-semibold text-crimson-bright transition">
-                        Abrir Panel Sistema
-                    </button>
-                    <button id="logout-btn" class="w-full py-2.5 rounded-xl bg-obsidian hover:bg-white/5 border border-white/15 text-xs font-medium text-ash hover:text-chalk transition">
-                        Cerrar Sesión
-                    </button>
+                <div class="space-y-2">
+                    <button id="profile-admin-btn" type="button" class="hidden w-full py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/35 border border-crimson/50 text-xs font-semibold text-crimson-bright transition">Abrir Panel Sistema</button>
+                    <button id="profile-orders-btn" type="button" class="hidden w-full py-2.5 rounded-xl bg-graphite hover:bg-white/10 border border-white/10 text-xs font-medium text-chalk transition">Ver Mis Pedidos</button>
+                    <button id="logout-btn" type="button" class="w-full py-2.5 rounded-xl bg-obsidian hover:bg-white/10 border border-white/10 text-xs font-medium text-ash hover:text-chalk transition">Cerrar Sesión</button>
                 </div>
             </div>
         </div>
@@ -488,14 +516,48 @@
                             <p id="stat-users" class="text-2xl font-bold text-chalk mt-1">0</p>
                         </div>
                     </div>
+                    <!-- Alarma automática de stock bajo -->
+                    <div id="low-stock-alert-box" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-amber-300">⚠️ Alerta de stock bajo (≤ 3 unidades)</p>
+                            <span id="low-stock-count" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-[10px] font-bold text-amber-300"></span>
+                        </div>
+                        <div id="low-stock-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- Gráfico / Resumen visual de ventas -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+                            <h4 class="font-serif text-base font-bold text-chalk">Ventas por Estado</h4>
+                            <div id="sales-by-status-chart" class="space-y-2.5 text-xs"></div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+                            <h4 class="font-serif text-base font-bold text-chalk">Productos Más Vendidos</h4>
+                            <div id="top-products-chart" class="space-y-2.5 text-xs"></div>
+                        </div>
+                    </div>
                     <p class="text-xs text-ash">La facturación y los sellos de la Tarjeta de Fidelidad se suman únicamente cuando el administrador confirma el pago pasando el pedido a <strong class="text-emerald-400">Pagado</strong> o <strong class="text-sky-400">Entregado</strong>.</p>
                 </div>
 
                 <!-- TAB PEDIDOS -->
                 <div id="admin-tab-pedidos" class="admin-tab-panel hidden space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <input id="admin-orders-search" type="search" placeholder="Buscar por Nº de pedido, nombre o email..." class="w-full sm:max-w-md px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
-                        <span id="admin-orders-count" class="text-[11px] text-ash"></span>
+                        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                            <input id="admin-orders-search" type="search" placeholder="Buscar por Nº de pedido, nombre o email..." class="w-full sm:max-w-md px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk placeholder:text-ash focus:outline-none focus:border-crimson">
+                            <select id="admin-orders-status-filter" class="w-full sm:w-48 px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-chalk focus:outline-none focus:border-crimson">
+                                <option value="all">Todos los estados</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="Pagado">Pagado</option>
+                                <option value="Entregado">Entregado</option>
+                                <option value="Cancelado">Cancelado</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <button id="export-orders-csv-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+                                Exportar CSV / Excel
+                            </button>
+                            <span id="admin-orders-count" class="text-[11px] text-ash"></span>
+                        </div>
                     </div>
                     <div id="admin-orders-list" class="space-y-3"></div>
                 </div>
@@ -522,7 +584,8 @@
                             <input id="np-name" required placeholder="Nombre del producto" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                             <select id="np-cat" required class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></select>
                             <input id="np-size" required placeholder="Presentación (ej: 500 ml)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                            <input id="np-price" type="number" required min="0" placeholder="Precio ($)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            <input id="np-price" type="number" required min="0" placeholder="Precio actual ($)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            <input id="np-old-price" type="number" min="0" placeholder="Precio anterior / Oferta (opcional)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                             <input id="np-stock" type="number" required min="0" placeholder="Stock inicial" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                         </div>
                         <textarea id="np-desc" rows="2" placeholder="Descripción del producto" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
@@ -559,42 +622,71 @@
                 <div id="admin-tab-config" class="admin-tab-panel hidden space-y-5">
                     <form id="site-config-form" class="space-y-5">
                         <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-3">
-                            <h4 class="font-serif text-base font-bold text-chalk">Marca e Identidad Visual</h4>
+                            <h4 class="font-serif text-base font-bold text-chalk">Identidad, Logo y Banner Principal</h4>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input id="cfg-brand-name" placeholder="Nombre de la marca" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                                <input id="cfg-brand-sub" placeholder="Subtítulo" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-brand-name" placeholder="Nombre de la marca (ej: ZATO DETAILING)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-brand-sub" placeholder="Subtítulo (ej: Luxury Automotive Care)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                                <div>
-                                    <label class="block text-[11px] text-ash mb-1">Logo / Imagen de perfil</label>
-                                    <input id="cfg-logo-input" type="file" accept="image/*" class="w-full text-[11px] text-ash">
-                                    <button id="cfg-remove-logo-btn" type="button" class="mt-1 text-[10px] text-red-400 hover:underline">Quitar logo</button>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-ash">
+                                <div class="p-3 rounded-lg bg-carbon border border-white/10 space-y-2">
+                                    <label class="block font-medium text-chalk">Logo del sitio (opcional)</label>
+                                    <input id="cfg-logo-input" type="file" accept="image/*" class="w-full text-[10px]">
+                                    <button id="cfg-remove-logo-btn" type="button" class="text-red-400 hover:underline text-[10px]">Quitar logo actual</button>
                                 </div>
-                                <div>
-                                    <label class="block text-[11px] text-ash mb-1">Banner de fondo del Hero</label>
-                                    <input id="cfg-banner-input" type="file" accept="image/*" class="w-full text-[11px] text-ash">
-                                    <button id="cfg-remove-banner-btn" type="button" class="mt-1 text-[10px] text-red-400 hover:underline">Quitar banner</button>
+                                <div class="p-3 rounded-lg bg-carbon border border-white/10 space-y-2">
+                                    <label class="block font-medium text-chalk">Imagen de fondo Hero / Banner</label>
+                                    <input id="cfg-banner-input" type="file" accept="image/*" class="w-full text-[10px]">
+                                    <button id="cfg-remove-banner-btn" type="button" class="text-red-400 hover:underline text-[10px]">Quitar banner actual</button>
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-3">
-                            <h4 class="font-serif text-base font-bold text-chalk">Textos del Hero y Contacto</h4>
-                            <input id="cfg-hero-badge" placeholder="Etiqueta superior" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                            <input id="cfg-hero-title" placeholder="Título principal" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                            <textarea id="cfg-hero-desc" rows="2" placeholder="Descripción" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <input id="cfg-hero-cta1" placeholder="Texto botón principal" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                                <input id="cfg-hero-cta2" placeholder="Texto botón secundario" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-hero-badge" placeholder="Etiqueta superior Hero" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-hero-title" placeholder="Título principal Hero" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            </div>
+                            <textarea id="cfg-hero-desc" rows="2" placeholder="Descripción principal Hero" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input id="cfg-hero-cta1" placeholder="Botón principal (ej: Explorar Catálogo)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-hero-cta2" placeholder="Botón secundario (ej: Hacer una Consulta)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <input id="cfg-whatsapp" placeholder="WhatsApp (ej: 5491165964300)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
-                                <input id="cfg-alias" placeholder="Alias de transferencia" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-alias" placeholder="Alias bancario (ej: zato.detailing)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <input id="cfg-ig" placeholder="URL Instagram" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                                 <input id="cfg-tt" placeholder="URL TikTok" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
                                 <input id="cfg-fb" placeholder="URL Facebook" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-3">
+                            <h4 class="font-serif text-base font-bold text-chalk">Barra Superior, Catálogo y Mantenimiento</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <input id="cfg-announcement-text" placeholder="Texto barra superior (después de corte)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-cutoff-hour" type="number" min="0" max="23" placeholder="Hora corte envío hoy (ej: 15)" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input id="cfg-catalog-badge" placeholder="Etiqueta Catálogo" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-catalog-title" placeholder="Título Catálogo" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-svc-badge" placeholder="Etiqueta Envíos y Pagos" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-svc-title" placeholder="Título Envíos y Pagos" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            </div>
+                            <input id="cfg-maintenance-text" placeholder="Mensaje de Tienda en Pausa / Mantenimiento" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-obsidian border border-white/10 space-y-3">
+                            <h4 class="font-serif text-base font-bold text-chalk">Sección Preguntas Frecuentes (FAQ)</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input id="cfg-faq-badge" placeholder="Etiqueta FAQ" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <input id="cfg-faq-title" placeholder="Título FAQ" class="px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                            </div>
+                            <div class="space-y-2 pt-1">
+                                <input id="cfg-faq1-q" placeholder="Pregunta 1" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <textarea id="cfg-faq1-a" rows="2" placeholder="Respuesta 1" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
+                                <input id="cfg-faq2-q" placeholder="Pregunta 2" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <textarea id="cfg-faq2-a" rows="2" placeholder="Respuesta 2" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
+                                <input id="cfg-faq3-q" placeholder="Pregunta 3" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk">
+                                <textarea id="cfg-faq3-a" rows="2" placeholder="Respuesta 3" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk"></textarea>
                             </div>
                         </div>
 
@@ -670,6 +762,17 @@
                             <textarea id="cfg-terms-text" rows="6" class="w-full px-3 py-2 rounded-lg bg-carbon border border-white/15 text-xs text-chalk leading-relaxed"></textarea>
                         </div>
 
+                        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/35 flex items-start justify-between gap-4">
+                            <div>
+                                <h4 class="font-serif text-base font-bold text-amber-300">Modo Mantenimiento / Tienda en Pausa</h4>
+                                <p class="text-[11px] text-ash mt-0.5">Activá esta opción si necesitás pausar temporalmente los pedidos (vacaciones, reposición de stock, etc.).</p>
+                            </div>
+                            <label class="inline-flex items-center gap-2 shrink-0 cursor-pointer">
+                                <input id="cfg-maintenance-mode" type="checkbox" class="w-4 h-4 accent-amber-500">
+                                <span class="text-xs font-semibold text-chalk">Activar</span>
+                            </label>
+                        </div>
+
                         <div class="flex justify-end">
                             <button type="submit" class="px-6 py-2.5 rounded-xl bg-crimson hover:bg-crimson-bright text-xs font-semibold text-chalk transition">Guardar Configuración</button>
                         </div>
@@ -705,13 +808,17 @@
                     </div>
                     <div>
                         <label class="block text-[11px] text-ash mb-1">Presentación</label>
-                        <input id="ep-size" required class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk">
+                        <input id="ep-size" required placeholder="Ej: 500 ml" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk">
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-[11px] text-ash mb-1">Precio ($)</label>
+                        <label class="block text-[11px] text-ash mb-1">Precio actual ($)</label>
                         <input id="ep-price" type="number" required min="0" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-ash mb-1">Precio anterior (Oferta)</label>
+                        <input id="ep-old-price" type="number" min="0" placeholder="Opcional" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-chalk">
                     </div>
                     <div>
                         <label class="block text-[11px] text-ash mb-1">Stock</label>
@@ -745,7 +852,8 @@
             admins: 'zato_admins_v2',
             cart: 'zato_cart_v2',
             config: 'zato_site_config_v1',
-            sections: 'zato_sections_v1'
+            sections: 'zato_sections_v1',
+            favorites: 'zato_favorites_v1'
         };
 
         const DEFAULT_TERMS_TEXT = [
@@ -793,7 +901,23 @@
             emailjsPublicKey: '',
             emailjsServiceId: '',
             emailjsTemplateId: '',
-            termsText: DEFAULT_TERMS_TEXT
+            termsText: DEFAULT_TERMS_TEXT,
+            maintenanceMode: false,
+            maintenanceText: '⏸️ La tienda se encuentra temporalmente en pausa. Podés recorrer el catálogo, pero los pedidos están suspendidos por el momento.',
+            announcementText: 'Envíos en el día a CABA y GBA (próxima salida mañana) · Retiros sin cargo en Paternal y Villa Urquiza · 10% OFF en tu pedido nº 11',
+            cutoffHour: 15,
+            catalogBadge: 'Tienda Oficial',
+            catalogTitle: 'Catálogo de Productos',
+            svcBadge: 'Cómo Comprar',
+            svcTitle: 'Envíos, Retiros y Pagos',
+            faqBadge: 'Ayuda',
+            faqTitle: 'Preguntas Frecuentes',
+            faq1Q: '¿Cuánto tarda el envío en el día?',
+            faq1A: 'Los envíos en el día a CABA y GBA se coordinan según la zona detectada en tu carrito (CABA, Zona 1, Zona 2 o Zona 3) y la franja horaria disponible.',
+            faq2Q: '¿Cómo funciona el Programa de Fidelidad?',
+            faq2A: 'Cada pedido confirmado suma 1 sello en tu cuenta. Al llegar a 10 sellos, tu pedido nº 11 tiene un 10% de descuento automático en el carrito.',
+            faq3Q: '¿Dónde puedo retirar sin cargo?',
+            faq3A: 'Podés retirar sin costo por Paternal o Villa Urquiza (CABA), siempre coordinando previamente día y horario por WhatsApp.'
         };
 
         const DEFAULT_PRODUCTS = [
@@ -836,7 +960,6 @@
         }
         function saveData(key, value) {
             try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-            // Puente hacia Firebase Firestore (si está conectado)
             if (window.zatoCloudSave && key !== STORAGE_KEYS.session && key !== STORAGE_KEYS.cart) {
                 window.zatoCloudSave(key, value);
             }
@@ -846,13 +969,13 @@
         }
         function showToast(msg) {
             const t = document.getElementById('toast');
+            if (!t) return;
             t.textContent = msg;
             t.classList.remove('hidden');
             clearTimeout(window.__toastTimer);
             window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
         }
 
-        // Comprime imágenes antes de guardarlas para no superar el límite de 1 MB de Firestore
         function compressImageFile(file, maxSize = 1000, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 if (!file.type || !file.type.startsWith('image/')) {
@@ -897,7 +1020,8 @@
         let cart = loadData(STORAGE_KEYS.cart, []);
         let siteConfig = { ...DEFAULT_SITE_CONFIG, ...loadData(STORAGE_KEYS.config, {}) };
         let sections = loadData(STORAGE_KEYS.sections, []);
-
+        let favorites = loadData(STORAGE_KEYS.favorites, []);
+        let showFavoritesOnly = false;
         let cardSlideIndex = {};
         let currentDetailProductId = null;
         let detailSlideIndex = 0;
@@ -949,11 +1073,12 @@
         function populateCategories() {
             const allSecs = getAllSections();
             const filterSel = document.getElementById('catalog-category-filter');
-            const currentFilter = filterSel.value;
-            filterSel.innerHTML = `<option value="all">Todas las categorías</option>` +
-                allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
-            if (allSecs.includes(currentFilter)) filterSel.value = currentFilter;
-
+            if (filterSel) {
+                const currentFilter = filterSel.value;
+                filterSel.innerHTML = `<option value="all">Todas las categorías</option>` +
+                    allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
+                if (allSecs.includes(currentFilter)) filterSel.value = currentFilter;
+            }
             const npCat = document.getElementById('np-cat');
             if (npCat) npCat.innerHTML = allSecs.map(s => `<option value="${s}">${s}</option>`).join('');
             const epCat = document.getElementById('ep-cat');
@@ -983,25 +1108,43 @@
             document.getElementById('hero-cta-primary').textContent = siteConfig.heroCtaPrimary || 'Explorar Catálogo';
             document.getElementById('open-inquiry-hero-btn').textContent = siteConfig.heroCtaSecondary || 'Hacer una Consulta';
 
-            document.getElementById('svc1-title').textContent = siteConfig.svc1Title || '';
-            document.getElementById('svc1-desc').textContent = siteConfig.svc1Desc || '';
-            document.getElementById('svc2-title').textContent = siteConfig.svc2Title || '';
-            document.getElementById('svc2-desc').textContent = siteConfig.svc2Desc || '';
-            document.getElementById('svc3-title').textContent = siteConfig.svc3Title || '';
-            document.getElementById('svc3-desc').textContent = siteConfig.svc3Desc || '';
-
-            document.getElementById('contact-badge').textContent = siteConfig.contactBadge || '';
-            document.getElementById('contact-title').textContent = siteConfig.contactTitle || '';
-            document.getElementById('contact-desc').textContent = siteConfig.contactDesc || '';
-            document.getElementById('open-inquiry-btn').textContent = siteConfig.contactBtn || 'Consultar por WhatsApp';
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || ''; };
+            setTxt('svc1-title', siteConfig.svc1Title);
+            setTxt('svc1-desc', siteConfig.svc1Desc);
+            setTxt('svc2-title', siteConfig.svc2Title);
+            setTxt('svc2-desc', siteConfig.svc2Desc);
+            setTxt('svc3-title', siteConfig.svc3Title);
+            setTxt('svc3-desc', siteConfig.svc3Desc);
+            setTxt('catalog-badge', siteConfig.catalogBadge);
+            setTxt('catalog-title', siteConfig.catalogTitle);
+            setTxt('svc-badge', siteConfig.svcBadge);
+            setTxt('svc-title', siteConfig.svcTitle);
+            setTxt('faq-badge', siteConfig.faqBadge);
+            setTxt('faq-title', siteConfig.faqTitle);
+            setTxt('faq1-q', siteConfig.faq1Q);
+            setTxt('faq1-a', siteConfig.faq1A);
+            setTxt('faq2-q', siteConfig.faq2Q);
+            setTxt('faq2-a', siteConfig.faq2A);
+            setTxt('faq3-q', siteConfig.faq3Q);
+            setTxt('faq3-a', siteConfig.faq3A);
+            setTxt('contact-badge', siteConfig.contactBadge);
+            setTxt('contact-title', siteConfig.contactTitle);
+            setTxt('contact-desc', siteConfig.contactDesc);
+            setTxt('open-inquiry-btn', siteConfig.contactBtn || 'Consultar por WhatsApp');
 
             document.getElementById('cart-alias-text').textContent = siteConfig.alias || 'zato.detailing';
             document.getElementById('terms-modal-body').textContent = siteConfig.termsText || DEFAULT_TERMS_TEXT;
+            const floatingWa = document.getElementById('floating-wa-btn');
+            if (floatingWa) floatingWa.href = `https://wa.me/${siteConfig.whatsapp || WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola! Tengo una consulta sobre productos de ' + (siteConfig.brandName || 'Zato Detailing') + '.')}`;
 
-            if (siteConfig.bgColor) document.body.style.backgroundColor = siteConfig.bgColor;
+            const maintBanner = document.getElementById('maintenance-banner');
+            if (maintBanner) {
+                maintBanner.textContent = siteConfig.maintenanceText || DEFAULT_SITE_CONFIG.maintenanceText;
+                maintBanner.classList.toggle('hidden', !siteConfig.maintenanceMode);
+            }
         }
 
-        // Puente para Firebase Firestore
+        // Puente de sincronización en tiempo real con Firebase Firestore
         window.zatoCloudSync = {
             keys: STORAGE_KEYS,
             applyRemote(localKey, parsed) {
@@ -1012,7 +1155,7 @@
                     renderCatalog();
                 } else if (localKey === STORAGE_KEYS.users && Array.isArray(parsed)) {
                     users = parsed;
-                    refreshHeaderAuth();
+                    renderAccountModal();
                 } else if (localKey === STORAGE_KEYS.orders && Array.isArray(parsed)) {
                     orders = parsed;
                 } else if (localKey === STORAGE_KEYS.admins && Array.isArray(parsed)) {
@@ -1053,12 +1196,28 @@
         function renderCatalog() {
             const q = document.getElementById('catalog-search').value.trim().toLowerCase();
             const cat = document.getElementById('catalog-category-filter').value;
+            const sortEl = document.getElementById('catalog-sort');
+            const sortMode = sortEl ? sortEl.value : 'featured';
+            const favCountEl = document.getElementById('fav-filter-count');
+            if (favCountEl) favCountEl.textContent = favorites.length;
+            const favBtn = document.getElementById('catalog-fav-filter-btn');
+            if (favBtn) {
+                favBtn.className = showFavoritesOnly
+                    ? 'px-4 py-2.5 rounded-xl bg-crimson border border-crimson-bright text-xs font-semibold text-chalk transition shrink-0'
+                    : 'px-4 py-2.5 rounded-xl bg-carbon border border-white/15 hover:border-crimson text-xs font-medium text-chalk transition shrink-0';
+            }
+
             const visible = products.filter(p => {
                 if (!p.active || Number(p.stock) <= 0) return false;
+                if (showFavoritesOnly && !favorites.includes(p.id)) return false;
                 if (cat !== 'all' && p.cat !== cat) return false;
                 if (q && !(`${p.name} ${p.cat} ${p.desc}`.toLowerCase().includes(q))) return false;
                 return true;
             });
+
+            if (sortMode === 'price-asc') visible.sort((a, b) => Number(a.price) - Number(b.price));
+            else if (sortMode === 'price-desc') visible.sort((a, b) => Number(b.price) - Number(a.price));
+            else if (sortMode === 'name-asc') visible.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
             const grid = document.getElementById('catalog-grid');
             const empty = document.getElementById('catalog-empty');
@@ -1073,10 +1232,17 @@
                 const slides = getProductSlides(p);
                 const idx = Math.min(cardSlideIndex[p.id] || 0, slides.length - 1);
                 cardSlideIndex[p.id] = idx;
+                const isFav = favorites.includes(p.id);
+                const hasOffer = Number(p.oldPrice) > Number(p.price);
                 return `
                     <article class="rounded-2xl bg-carbon border border-white/10 hover:border-crimson/50 transition overflow-hidden flex flex-col group">
                         <div class="relative aspect-square overflow-hidden cursor-pointer" data-open-detail="${p.id}">
                             ${renderSlideHTML(slides[idx])}
+                            <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                                ${hasOffer ? `<span class="px-2.5 py-0.5 rounded-full bg-crimson text-[10px] font-bold text-white shadow">OFERTA</span>` : ''}
+                                ${Number(p.stock) <= 3 ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/90 text-[10px] font-bold text-black shadow">¡Últimas ${p.stock}!</span>` : (!hasOffer ? `<span class="px-2.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-semibold text-chalk">Envío hoy</span>` : '')}
+                            </div>
+                            <button type="button" data-toggle-fav="${p.id}" aria-label="Guardar en favoritos" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 hover:bg-black/90 flex items-center justify-center text-sm transition ${isFav ? 'text-crimson-bright' : 'text-white/80'}">${isFav ? '♥' : '♡'}</button>
                             ${slides.length > 1 ? `
                                 <button type="button" data-card-prev="${p.id}" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-crimson text-chalk flex items-center justify-center text-sm transition">‹</button>
                                 <button type="button" data-card-next="${p.id}" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-crimson text-chalk flex items-center justify-center text-sm transition">›</button>
@@ -1088,7 +1254,10 @@
                             <h3 class="font-serif text-base font-bold text-chalk mt-1 cursor-pointer hover:text-crimson-bright transition" data-open-detail="${p.id}">${p.name}</h3>
                             <p class="text-[11px] text-ash mt-0.5">${p.size}</p>
                             <div class="mt-auto pt-4 flex items-center justify-between gap-2">
-                                <span class="text-base font-bold text-chalk">${formatARS(p.price)}</span>
+                                <div class="flex flex-col leading-tight">
+                                    ${hasOffer ? `<span class="text-[10px] text-ash line-through">${formatARS(p.oldPrice)}</span>` : ''}
+                                    <span class="text-base font-bold ${hasOffer ? 'text-crimson-bright' : 'text-chalk'}">${formatARS(p.price)}</span>
+                                </div>
                                 <button type="button" data-add-cart="${p.id}" class="px-3.5 py-2 rounded-xl bg-crimson hover:bg-crimson-bright text-[11px] font-semibold text-chalk transition">Agregar</button>
                             </div>
                         </div>
@@ -1096,6 +1265,21 @@
                 `;
             }).join('');
 
+            grid.querySelectorAll('[data-toggle-fav]').forEach(btn => {
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.toggleFav;
+                    if (favorites.includes(id)) {
+                        favorites = favorites.filter(x => x !== id);
+                        showToast('Quitado de Favoritos.');
+                    } else {
+                        favorites.push(id);
+                        showToast('Guardado en Favoritos ♥');
+                    }
+                    try { localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favorites)); } catch {}
+                    renderCatalog();
+                };
+            });
             grid.querySelectorAll('[data-card-prev]').forEach(btn => {
                 btn.onclick = (e) => {
                     e.stopPropagation();
@@ -1136,11 +1320,56 @@
             document.getElementById('detail-cat').textContent = p.cat;
             document.getElementById('detail-title').textContent = p.name;
             document.getElementById('detail-size').textContent = p.size;
-            document.getElementById('detail-price').textContent = formatARS(p.price);
+            const hasOffer = Number(p.oldPrice) > Number(p.price);
+            document.getElementById('detail-price').innerHTML = hasOffer
+                ? `<span class="text-lg text-ash line-through mr-2">${formatARS(p.oldPrice)}</span><span class="text-crimson-bright">${formatARS(p.price)}</span>`
+                : formatARS(p.price);
             document.getElementById('detail-stock').textContent = `Stock disponible: ${p.stock}`;
             document.getElementById('detail-desc').textContent = p.desc || '';
             document.getElementById('detail-add-cart-btn').onclick = () => addToCart(p.id);
+            const shareWaBtn = document.getElementById('detail-share-wa-btn');
+            if (shareWaBtn) {
+                shareWaBtn.onclick = () => {
+                    const msg = `Mirá este producto en ${siteConfig.brandName || 'Zato Detailing'}: ${p.name} (${p.size}) - ${formatARS(p.price)} ${window.location.href}`;
+                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                };
+            }
+            const copyLinkBtn = document.getElementById('detail-copy-link-btn');
+            if (copyLinkBtn) {
+                copyLinkBtn.onclick = () => {
+                    navigator.clipboard?.writeText(window.location.href);
+                    showToast('Link del producto copiado.');
+                };
+            }
             renderDetailGallery();
+
+            const relatedSec = document.getElementById('related-products-section');
+            const relatedGrid = document.getElementById('related-products-grid');
+            const related = products.filter(x => x.id !== p.id && x.active && Number(x.stock) > 0 && x.cat === p.cat).slice(0, 4);
+            if (related.length > 0 && relatedSec && relatedGrid) {
+                relatedSec.classList.remove('hidden');
+                relatedGrid.innerHTML = related.map(r => {
+                    const slides = getProductSlides(r);
+                    return `
+                        <article class="rounded-2xl bg-carbon border border-white/10 hover:border-crimson/50 transition overflow-hidden flex flex-col cursor-pointer" data-rel-open="${r.id}">
+                            <div class="aspect-square overflow-hidden">${renderSlideHTML(slides[0])}</div>
+                            <div class="p-3.5 flex flex-col flex-1">
+                                <span class="text-[10px] uppercase tracking-widest text-crimson-bright font-semibold">${r.cat}</span>
+                                <h3 class="font-serif text-sm font-bold text-chalk mt-1">${r.name}</h3>
+                                <div class="mt-auto pt-2 flex items-center justify-between">
+                                    <span class="text-sm font-bold text-chalk">${formatARS(r.price)}</span>
+                                    <span class="text-[11px] text-crimson-bright font-semibold">Ver →</span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+                relatedGrid.querySelectorAll('[data-rel-open]').forEach(el => {
+                    el.onclick = () => openDetailView(el.dataset.relOpen);
+                });
+            } else if (relatedSec) {
+                relatedSec.classList.add('hidden');
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1204,19 +1433,15 @@
                 zones.find(z => z.name.toLowerCase().includes(fallbackLabel.toLowerCase())) ||
                 { id, name: fallbackLabel, price: fallbackPrice };
 
-            // Zona 3
             if (/berazategui|berisso|campana|canuelas|ensenada|escobar|florencio varela|general rodriguez|gral\.?\s*rodriguez|la plata|lujan|marcos paz|pilar|presidente peron|san vicente|zarate/.test(t)) {
                 return findById('zona-3', 'Zona 3', 8500);
             }
-            // Zona 2
             if (/almirante brown|alte\.?\s*brown|esteban echeverria|ezeiza|hurlingham|ituzaingo|jose c\.?\s*paz|la matanza 2|virrey del pino|gonzalez catan|malvinas argentinas|merlo|moreno|quilmes|san fernando|san miguel|tigre/.test(t)) {
                 return findById('zona-2', 'Zona 2', 6500);
             }
-            // Zona 1
             if (/avellaneda|la matanza|lanus|lomas de zamora|moron|san isidro|san martin|general san martin|tres de febrero|vicente lopez/.test(t)) {
                 return findById('zona-1', 'Zona 1', 5000);
             }
-            // CABA
             return findById('caba', 'CABA', 3700);
         }
 
@@ -1391,28 +1616,105 @@
             document.getElementById('stat-pending-orders').textContent = pendingOrders.length;
             document.getElementById('stat-users').textContent = users.length;
 
-            // Pedidos (con buscador por Nº de pedido, nombre o email)
-            const orderSearchEl = document.getElementById('admin-orders-search');
-            const orderQuery = (orderSearchEl ? orderSearchEl.value : '').trim().toLowerCase().replace(/^#/, '');
+            // Alerta automática de stock bajo (≤ 3 unidades)
+            const lowStockItems = products.filter(p => Number(p.stock) <= 3);
+            const lowStockBox = document.getElementById('low-stock-alert-box');
+            const lowStockCount = document.getElementById('low-stock-count');
+            const lowStockList = document.getElementById('low-stock-list');
+            if (lowStockBox && lowStockCount && lowStockList) {
+                if (lowStockItems.length > 0) {
+                    lowStockBox.classList.remove('hidden');
+                    lowStockCount.textContent = `${lowStockItems.length} producto(s)`;
+                    lowStockList.innerHTML = lowStockItems.map(p => `
+                        <button type="button" data-low-stock-edit="${p.id}" class="px-3 py-1.5 rounded-xl bg-carbon hover:bg-amber-500/20 border border-amber-500/30 text-[11px] text-chalk transition">
+                            ${p.name}: <strong class="${Number(p.stock) === 0 ? 'text-red-400' : 'text-amber-300'}">${p.stock} u.</strong>
+                        </button>
+                    `).join('');
+                    lowStockList.querySelectorAll('[data-low-stock-edit]').forEach(btn => {
+                        btn.onclick = () => openEditProductModal(btn.dataset.lowStockEdit);
+                    });
+                } else {
+                    lowStockBox.classList.add('hidden');
+                }
+            }
+
+            // Gráfico / Resumen visual de ventas por estado y top productos
+            const statusChartEl = document.getElementById('sales-by-status-chart');
+            if (statusChartEl) {
+                const statuses = [
+                    { key: 'Pendiente', color: 'bg-amber-400' },
+                    { key: 'Pagado', color: 'bg-emerald-400' },
+                    { key: 'Entregado', color: 'bg-sky-400' },
+                    { key: 'Cancelado', color: 'bg-red-400' }
+                ];
+                const maxCount = Math.max(1, ...statuses.map(s => orders.filter(o => o.status === s.key).length));
+                statusChartEl.innerHTML = statuses.map(s => {
+                    const matched = orders.filter(o => o.status === s.key);
+                    const sum = matched.reduce((acc, o) => acc + Number(o.total || 0), 0);
+                    const pct = Math.round((matched.length / maxCount) * 100);
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-chalk font-medium">${s.key} (${matched.length})</span>
+                                <span class="text-ash">${formatARS(sum)}</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-carbon overflow-hidden">
+                                <div class="h-full ${s.color} rounded-full transition-all" style="width:${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const topProdChartEl = document.getElementById('top-products-chart');
+            if (topProdChartEl) {
+                const counts = {};
+                orders.filter(o => o.status !== 'Cancelado').forEach(o => {
+                    (o.items || []).forEach(it => {
+                        counts[it.name] = (counts[it.name] || 0) + Number(it.qty || 0);
+                    });
+                });
+                const sortedTop = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+                if (sortedTop.length === 0) {
+                    topProdChartEl.innerHTML = `<p class="text-[11px] text-ash">Todavía no hay ventas registradas.</p>`;
+                } else {
+                    const maxQty = Math.max(1, sortedTop[0][1]);
+                    topProdChartEl.innerHTML = sortedTop.map(([name, qty]) => {
+                        const pct = Math.round((qty / maxQty) * 100);
+                        return `
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] gap-2">
+                                    <span class="text-chalk font-medium truncate">${name}</span>
+                                    <span class="text-emerald-400 font-semibold shrink-0">${qty} u.</span>
+                                </div>
+                                <div class="h-2 rounded-full bg-carbon overflow-hidden">
+                                    <div class="h-full bg-crimson rounded-full transition-all" style="width:${pct}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const orderQuery = (document.getElementById('admin-orders-search')?.value || '').trim().toLowerCase().replace('#', '');
+            const orderStatusFilter = document.getElementById('admin-orders-status-filter')?.value || 'all';
             const filteredOrders = orders.slice().reverse().filter(o => {
+                if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
                 if (!orderQuery) return true;
                 const shortId = (o.id || '').slice(-5).toLowerCase();
-                const fullId = (o.id || '').toLowerCase();
-                const name = (o.customerName || '').toLowerCase();
-                const email = (o.customerEmail || '').toLowerCase();
-                return shortId.includes(orderQuery) || fullId.includes(orderQuery) || name.includes(orderQuery) || email.includes(orderQuery);
+                return (
+                    shortId.includes(orderQuery) ||
+                    (o.id || '').toLowerCase().includes(orderQuery) ||
+                    (o.customerName || '').toLowerCase().includes(orderQuery) ||
+                    (o.customerEmail || '').toLowerCase().includes(orderQuery)
+                );
             });
-
-            const ordersCountEl = document.getElementById('admin-orders-count');
-            if (ordersCountEl) {
-                ordersCountEl.textContent = orderQuery
-                    ? `Mostrando ${filteredOrders.length} de ${orders.length} pedido(s)`
-                    : `${orders.length} pedido(s) en total`;
-            }
+            const countEl = document.getElementById('admin-orders-count');
+            if (countEl) countEl.textContent = `${filteredOrders.length} pedido(s)`;
 
             const ordersBox = document.getElementById('admin-orders-list');
             ordersBox.innerHTML = filteredOrders.length === 0
-                ? `<p class="text-xs text-ash text-center py-8">${orderQuery ? 'No se encontraron pedidos que coincidan con la búsqueda.' : 'Todavía no hay pedidos registrados.'}</p>`
+                ? `<p class="text-xs text-ash text-center py-8">${(orderQuery || orderStatusFilter !== 'all') ? 'No se encontraron pedidos que coincidan con los filtros.' : 'Todavía no hay pedidos registrados.'}</p>`
                 : filteredOrders.map(o => `
                     <div class="p-4 rounded-2xl bg-obsidian border border-white/10 space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1429,9 +1731,18 @@
                             <span class="text-ash">${o.delivery}${o.address ? ' (' + o.address + ')' : ''} · ${o.payment}</span>
                             <strong class="text-emerald-400">${formatARS(o.total)}</strong>
                         </div>
-                        ${o.proof ? `<a href="${o.proof.data}" download="${o.proof.name || 'comprobante'}" class="inline-block text-[11px] text-sky-400 hover:underline">Descargar comprobante adjunto ↗</a>` : ''}
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                            ${o.proof ? `<a href="${o.proof.data}" download="${o.proof.name || 'comprobante'}" class="inline-block text-[11px] text-sky-400 hover:underline">Descargar comprobante adjunto ↗</a>` : `<span class="text-[10px] text-ash">Sin comprobante adjunto</span>`}
+                            <button type="button" data-print-receipt="${o.id}" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-chalk transition">
+                                🖨️ Comprobante / Ticket
+                            </button>
+                        </div>
                     </div>
                 `).join('');
+
+            ordersBox.querySelectorAll('[data-print-receipt]').forEach(btn => {
+                btn.onclick = () => printOrderReceipt(btn.dataset.printReceipt);
+            });
 
             ordersBox.querySelectorAll('[data-order-status]').forEach(sel => {
                 sel.onchange = () => {
@@ -1440,7 +1751,6 @@
                     const prevStatus = order.status;
                     order.status = sel.value;
 
-                    // Si se cancela un pedido que tenía stock descontado, devolver unidades al stock
                     if (order.status === 'Cancelado' && order.stockDeducted && Array.isArray(order.items)) {
                         order.items.forEach(item => {
                             const prod = products.find(p => p.id === item.id);
@@ -1450,7 +1760,6 @@
                         saveData(STORAGE_KEYS.products, products);
                         renderCatalog();
                     } else if (prevStatus === 'Cancelado' && order.status !== 'Cancelado' && !order.stockDeducted && Array.isArray(order.items)) {
-                        // Si se reactiva un pedido cancelado, volver a descontar stock
                         order.items.forEach(item => {
                             const prod = products.find(p => p.id === item.id);
                             if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
@@ -1607,6 +1916,23 @@
             document.getElementById('cfg-emailjs-service').value = siteConfig.emailjsServiceId || '';
             document.getElementById('cfg-emailjs-template').value = siteConfig.emailjsTemplateId || '';
             document.getElementById('cfg-terms-text').value = siteConfig.termsText || DEFAULT_TERMS_TEXT;
+            document.getElementById('cfg-announcement-text').value = siteConfig.announcementText || '';
+            document.getElementById('cfg-cutoff-hour').value = siteConfig.cutoffHour ?? 15;
+            document.getElementById('cfg-catalog-badge').value = siteConfig.catalogBadge || '';
+            document.getElementById('cfg-catalog-title').value = siteConfig.catalogTitle || '';
+            document.getElementById('cfg-svc-badge').value = siteConfig.svcBadge || '';
+            document.getElementById('cfg-svc-title').value = siteConfig.svcTitle || '';
+            document.getElementById('cfg-maintenance-text').value = siteConfig.maintenanceText || '';
+            document.getElementById('cfg-faq-badge').value = siteConfig.faqBadge || '';
+            document.getElementById('cfg-faq-title').value = siteConfig.faqTitle || '';
+            document.getElementById('cfg-faq1-q').value = siteConfig.faq1Q || '';
+            document.getElementById('cfg-faq1-a').value = siteConfig.faq1A || '';
+            document.getElementById('cfg-faq2-q').value = siteConfig.faq2Q || '';
+            document.getElementById('cfg-faq2-a').value = siteConfig.faq2A || '';
+            document.getElementById('cfg-faq3-q').value = siteConfig.faq3Q || '';
+            document.getElementById('cfg-faq3-a').value = siteConfig.faq3A || '';
+            const maintChk = document.getElementById('cfg-maintenance-mode');
+            if (maintChk) maintChk.checked = Boolean(siteConfig.maintenanceMode);
             renderZonesEditor();
 
             // Admins
@@ -1650,6 +1976,7 @@
             document.getElementById('ep-cat').value = p.cat;
             document.getElementById('ep-size').value = p.size;
             document.getElementById('ep-price').value = p.price;
+            document.getElementById('ep-old-price').value = p.oldPrice || '';
             document.getElementById('ep-stock').value = p.stock;
             document.getElementById('ep-desc').value = p.desc || '';
             renderEditMediaList(p);
@@ -1673,12 +2000,180 @@
             });
         }
 
+        function printOrderReceipt(orderId) {
+            const o = orders.find(x => x.id === orderId);
+            if (!o) return;
+            const brand = siteConfig.brandName || 'ZATO DETAILING';
+            const brandSub = siteConfig.brandSub || 'Luxury Automotive Care';
+            const wa = siteConfig.whatsapp || WHATSAPP_NUMBER;
+            const shortId = (o.id || '').slice(-5).toUpperCase();
+            const items = Array.isArray(o.items) ? o.items : [];
+            const subtotal = items.reduce((sum, i) => sum + (Number(i.price || 0) * Number(i.qty || 0)), 0);
+            const shippingDiff = Math.max(0, Number(o.total || 0) - subtotal);
+            const deliveryLabel = {
+                'envio': 'Envío en el día',
+                'uber': 'Uber Moto (paga el cliente)',
+                'retiro-paternal': 'Retiro en Paternal',
+                'retiro-urquiza': 'Retiro en Villa Urquiza'
+            }[o.delivery] || o.delivery || 'A coordinar';
+            const paymentLabel = o.payment === 'transferencia' ? 'Transferencia Bancaria' : (o.payment === 'efectivo' ? 'Efectivo al retirar' : (o.payment || '—'));
+
+            const rowsHtml = items.map(i => `
+                <tr>
+                    <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;">${i.name}</td>
+                    <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;text-align:center;color:#374151;">${i.qty}</td>
+                    <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;text-align:right;color:#374151;">${formatARS(i.price)}</td>
+                    <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;text-align:right;font-weight:600;color:#111827;">${formatARS(Number(i.price || 0) * Number(i.qty || 0))}</td>
+                </tr>
+            `).join('');
+
+            const w = window.open('', '_blank', 'width=820,height=920');
+            if (!w) { showToast('Permití ventanas emergentes para imprimir el comprobante.'); return; }
+            w.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Comprobante #${shortId} — ${brand}</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 32px; background: #f3f4f6; color: #111827; }
+    .sheet { max-width: 720px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+    .header { background: #0A0A0B; color: #F5F5F7; padding: 28px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #B91C1C; }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.08em; margin: 0; }
+    .sub { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: #A1A1AA; margin: 4px 0 0; }
+    .meta { text-align: right; }
+    .meta .order-num { font-size: 18px; font-weight: 700; color: #F5F5F7; margin: 0; }
+    .meta .date { font-size: 11px; color: #D4D4D8; margin: 4px 0 0; }
+    .content { padding: 28px 32px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; }
+    .box-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #6b7280; font-weight: 700; margin: 0 0 8px; }
+    .box p { font-size: 12px; margin: 3px 0; color: #1f2937; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; padding: 10px 8px; border-bottom: 2px solid #111827; text-align: left; }
+    .totals { margin-top: 18px; margin-left: auto; width: 260px; font-size: 12px; }
+    .totals .row { display: flex; justify-content: space-between; padding: 5px 0; color: #4b5563; }
+    .totals .total { border-top: 2px solid #111827; margin-top: 6px; padding-top: 10px; font-size: 16px; font-weight: 800; color: #111827; }
+    .footer { padding: 18px 32px 24px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 11px; color: #6b7280; }
+    .actions { text-align: center; margin-top: 20px; }
+    .btn { background: #B91C1C; color: #fff; border: 0; padding: 10px 22px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: 0; box-shadow: none; border-radius: 0; } .actions { display: none; } }
+</style>
+</head>
+<body>
+    <div class="sheet">
+        <div class="header">
+            <div>
+                <h1 class="brand">${brand}</h1>
+                <p class="sub">${brandSub}</p>
+            </div>
+            <div class="meta">
+                <p class="order-num">PEDIDO #${shortId}</p>
+                <p class="date">${o.date || ''}</p>
+            </div>
+        </div>
+        <div class="content">
+            <div class="grid">
+                <div class="box">
+                    <p class="box-title">Datos del Cliente</p>
+                    <p><strong>${o.customerName || 'Cliente Invitado'}</strong></p>
+                    <p>${o.customerEmail || 'Sin correo registrado'}</p>
+                    <p>Estado: <strong>${o.status}</strong></p>
+                </div>
+                <div class="box">
+                    <p class="box-title">Entrega y Pago</p>
+                    <p><strong>${deliveryLabel}</strong></p>
+                    ${o.address ? `<p>${o.address}</p>` : ''}
+                    <p>Pago: <strong>${paymentLabel}</strong></p>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th style="text-align:center;">Cant.</th>
+                        <th style="text-align:right;">Unitario</th>
+                        <th style="text-align:right;">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="totals">
+                <div class="row"><span>Subtotal productos</span><span>${formatARS(subtotal)}</span></div>
+                ${shippingDiff > 0 ? `<div class="row"><span>Envío / Ajuste</span><span>${formatARS(shippingDiff)}</span></div>` : ''}
+                <div class="row total"><span>TOTAL</span><span>${formatARS(o.total)}</span></div>
+            </div>
+        </div>
+        <div class="footer">
+            <p style="margin:0 0 4px;"><strong>${brand}</strong> · WhatsApp: +${wa}</p>
+            <p style="margin:0;font-size:10px;color:#9ca3af;">Comprobante interno de pedido — Documento no válido como factura fiscal.</p>
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+</body>
+</html>`);
+            w.document.close();
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             applySiteConfig();
             populateCategories();
             refreshHeaderAuth();
             renderCatalog();
             renderCart();
+            // Cuenta regresiva para envío en el día (corte configurable)
+            function updateCountdownBar() {
+                const bar = document.getElementById('top-countdown-bar');
+                if (!bar) return;
+                const cutoffHour = Number(siteConfig.cutoffHour ?? 15);
+                const now = new Date();
+                const cutoff = new Date(now);
+                cutoff.setHours(cutoffHour, 0, 0, 0);
+                if (now < cutoff) {
+                    const diff = cutoff - now;
+                    const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+                    const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+                    const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+                    bar.innerHTML = `⚡ ¡Pedí antes de las ${String(cutoffHour).padStart(2, '0')}:00 hs y te llega HOY! Faltan <strong>${h}:${m}:${s}</strong> · Retiros sin cargo en Paternal y Villa Urquiza`;
+                } else {
+                    bar.textContent = siteConfig.announcementText || DEFAULT_SITE_CONFIG.announcementText;
+                }
+            }
+            updateCountdownBar();
+            setInterval(updateCountdownBar, 1000);
+
+            // Close modals
+            document.querySelectorAll('.modal-close-btn').forEach(btn => {
+                btn.onclick = () => document.getElementById(btn.dataset.target)?.classList.add('hidden');
+            });
+
+            // Cart Drawer open/close
+            document.getElementById('cart-btn').onclick = () => document.getElementById('cart-drawer').classList.remove('hidden');
+            document.getElementById('close-cart-btn').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
+            document.getElementById('cart-backdrop').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
+            document.getElementById('cart-delivery').onchange = renderCart;
+            document.getElementById('cart-payment').onchange = renderCart;
+
+            document.getElementById('copy-alias-btn').onclick = () => {
+                const alias = siteConfig.alias || 'zato.detailing';
+                navigator.clipboard?.writeText(alias);
+                showToast(`Alias "${alias}" copiado.`);
+            };
+
+            document.getElementById('transfer-proof-input').onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    transferProofData = { name: file.name, type: file.type, data: reader.result };
+                    const st = document.getElementById('transfer-proof-status');
+                    st.textContent = `Comprobante listo: ${file.name}`;
+                    st.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            };
 
             // Navigation
             document.getElementById('brand-home-btn').onclick = () => {
@@ -1692,59 +2187,27 @@
             };
             document.getElementById('catalog-search').oninput = renderCatalog;
             document.getElementById('catalog-category-filter').onchange = renderCatalog;
-
-            // Modals close
-            document.querySelectorAll('.modal-close-btn').forEach(btn => {
-                btn.onclick = () => document.getElementById(btn.dataset.target).classList.add('hidden');
-            });
-
-            // Cart Drawer
-            document.getElementById('cart-btn').onclick = () => document.getElementById('cart-drawer').classList.remove('hidden');
-            document.getElementById('close-cart-btn').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
-            document.getElementById('cart-backdrop').onclick = () => document.getElementById('cart-drawer').classList.add('hidden');
-            document.getElementById('cart-delivery').onchange = renderCart;
-            document.getElementById('cart-payment').onchange = renderCart;
-
-            document.getElementById('copy-alias-btn').onclick = () => {
-                const ta = document.createElement('textarea');
-                ta.value = siteConfig.alias;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                showToast('Alias copiado: ' + siteConfig.alias);
-            };
-
-            document.getElementById('transfer-proof-input').onchange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    transferProofData = { name: file.name, type: file.type, data: reader.result };
-                    const st = document.getElementById('transfer-proof-status');
-                    st.textContent = `Comprobante cargado: ${file.name}`;
-                    st.classList.remove('hidden');
+            const sortSelect = document.getElementById('catalog-sort');
+            if (sortSelect) sortSelect.onchange = renderCatalog;
+            const favFilterBtn = document.getElementById('catalog-fav-filter-btn');
+            if (favFilterBtn) {
+                favFilterBtn.onclick = () => {
+                    showFavoritesOnly = !showFavoritesOnly;
+                    renderCatalog();
                 };
-                reader.readAsDataURL(file);
-            };
+            }
 
-            // Address Autocomplete
-            let addrTimer = null;
+            // Address autocomplete (OpenStreetMap Nominatim)
             const addrInput = document.getElementById('cart-address-input');
             const addrBox = document.getElementById('address-suggestions');
+            let addrTimer = null;
             addrInput.oninput = () => {
-                selectedAddressZone = null;
-                selectedAddressText = '';
-                document.getElementById('detected-zone-name').textContent = 'Seleccioná una dirección';
-                document.getElementById('detected-zone-price').textContent = '—';
-                document.getElementById('detected-maps-link').classList.add('hidden');
-                renderCart();
-                clearTimeout(addrTimer);
                 const q = addrInput.value.trim();
+                clearTimeout(addrTimer);
                 if (q.length < 4) { addrBox.classList.add('hidden'); return; }
                 addrTimer = setTimeout(async () => {
                     try {
-                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=ar&limit=5&q=${encodeURIComponent(q + ', Buenos Aires, Argentina')}`);
+                        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ar&q=${encodeURIComponent(q + ', Buenos Aires')}`);
                         const data = await res.json();
                         if (!Array.isArray(data) || data.length === 0) {
                             addrBox.classList.add('hidden');
@@ -1778,6 +2241,10 @@
 
             // Send WhatsApp Order
             document.getElementById('send-whatsapp-order-btn').onclick = () => {
+                if (siteConfig.maintenanceMode) {
+                    showToast('La tienda está temporalmente en pausa. Intentá más tarde.');
+                    return;
+                }
                 if (cart.length === 0) { showToast('Tu carrito está vacío.'); return; }
                 const delivery = document.getElementById('cart-delivery').value;
                 const payment = document.getElementById('cart-payment').value;
@@ -1815,12 +2282,9 @@
                 orders.push(order);
                 saveData(STORAGE_KEYS.orders, orders);
 
-                // Descontar automáticamente del stock las unidades del pedido
                 items.forEach(item => {
                     const prod = products.find(p => p.id === item.id);
-                    if (prod) {
-                        prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
-                    }
+                    if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
                 });
                 saveData(STORAGE_KEYS.products, products);
                 renderCatalog();
@@ -2008,6 +2472,38 @@
                 document.getElementById('admin-modal').classList.remove('hidden');
             };
             document.getElementById('admin-orders-search').oninput = () => renderAdminSystem();
+            document.getElementById('admin-orders-status-filter').onchange = () => renderAdminSystem();
+            document.getElementById('export-orders-csv-btn').onclick = () => {
+                if (!orders.length) {
+                    showToast('No hay pedidos para exportar.');
+                    return;
+                }
+                const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+                const header = ['N° Pedido', 'Fecha', 'Cliente', 'Email', 'Productos', 'Entrega', 'Dirección', 'Pago', 'Estado', 'Total (ARS)'];
+                const rows = orders.map(o => [
+                    '#' + (o.id || '').slice(-5),
+                    o.date || '',
+                    o.customerName || 'Invitado',
+                    o.customerEmail || '',
+                    (o.items || []).map(i => `${i.qty}x ${i.name}`).join(' | '),
+                    o.delivery || '',
+                    o.address || '',
+                    o.payment || '',
+                    o.status || '',
+                    o.total || 0
+                ]);
+                const csvContent = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(';')).join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `pedidos_zato_detailing_${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Archivo CSV descargado.');
+            };
             document.getElementById('profile-admin-btn').onclick = () => {
                 document.getElementById('account-modal').classList.add('hidden');
                 renderAdminSystem();
@@ -2061,12 +2557,10 @@
 
             document.getElementById('np-images').onchange = (e) => {
                 Array.from(e.target.files).forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        newProductPendingMedia.push({ name: file.name, type: file.type, data: reader.result });
+                    compressImageFile(file, 1000, 0.72).then(data => {
+                        newProductPendingMedia.push({ name: file.name, type: file.type, data });
                         renderNewProdPreview();
-                    };
-                    reader.readAsDataURL(file);
+                    });
                 });
             };
             function renderNewProdPreview() {
@@ -2091,6 +2585,7 @@
                     cat: document.getElementById('np-cat').value,
                     size: document.getElementById('np-size').value.trim(),
                     price: Number(document.getElementById('np-price').value) || 0,
+                    oldPrice: Number(document.getElementById('np-old-price').value) || 0,
                     stock: Number(document.getElementById('np-stock').value) || 0,
                     desc: document.getElementById('np-desc').value.trim(),
                     active: true,
@@ -2113,14 +2608,12 @@
                 if (!p) return;
                 if (!Array.isArray(p.media)) p.media = [];
                 Array.from(e.target.files).forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        p.media.push({ name: file.name, type: file.type, data: reader.result });
+                    compressImageFile(file, 1000, 0.72).then(data => {
+                        p.media.push({ name: file.name, type: file.type, data });
                         saveData(STORAGE_KEYS.products, products);
                         renderEditMediaList(p);
                         renderCatalog();
-                    };
-                    reader.readAsDataURL(file);
+                    });
                 });
             };
             document.getElementById('edit-product-form').onsubmit = (e) => {
@@ -2131,6 +2624,7 @@
                 p.cat = document.getElementById('ep-cat').value;
                 p.size = document.getElementById('ep-size').value.trim();
                 p.price = Number(document.getElementById('ep-price').value) || 0;
+                p.oldPrice = Number(document.getElementById('ep-old-price').value) || 0;
                 p.stock = Number(document.getElementById('ep-stock').value) || 0;
                 p.desc = document.getElementById('ep-desc').value.trim();
                 saveData(STORAGE_KEYS.products, products);
@@ -2203,6 +2697,22 @@
                 siteConfig.emailjsServiceId = document.getElementById('cfg-emailjs-service').value.trim();
                 siteConfig.emailjsTemplateId = document.getElementById('cfg-emailjs-template').value.trim();
                 siteConfig.termsText = document.getElementById('cfg-terms-text').value.trim() || DEFAULT_TERMS_TEXT;
+                siteConfig.announcementText = document.getElementById('cfg-announcement-text').value.trim();
+                siteConfig.cutoffHour = Math.min(23, Math.max(0, Number(document.getElementById('cfg-cutoff-hour').value) || 15));
+                siteConfig.catalogBadge = document.getElementById('cfg-catalog-badge').value.trim();
+                siteConfig.catalogTitle = document.getElementById('cfg-catalog-title').value.trim();
+                siteConfig.svcBadge = document.getElementById('cfg-svc-badge').value.trim();
+                siteConfig.svcTitle = document.getElementById('cfg-svc-title').value.trim();
+                siteConfig.maintenanceText = document.getElementById('cfg-maintenance-text').value.trim();
+                siteConfig.faqBadge = document.getElementById('cfg-faq-badge').value.trim();
+                siteConfig.faqTitle = document.getElementById('cfg-faq-title').value.trim();
+                siteConfig.faq1Q = document.getElementById('cfg-faq1-q').value.trim();
+                siteConfig.faq1A = document.getElementById('cfg-faq1-a').value.trim();
+                siteConfig.faq2Q = document.getElementById('cfg-faq2-q').value.trim();
+                siteConfig.faq2A = document.getElementById('cfg-faq2-a').value.trim();
+                siteConfig.faq3Q = document.getElementById('cfg-faq3-q').value.trim();
+                siteConfig.faq3A = document.getElementById('cfg-faq3-a').value.trim();
+                siteConfig.maintenanceMode = Boolean(document.getElementById('cfg-maintenance-mode')?.checked);
                 saveData(STORAGE_KEYS.config, siteConfig);
                 applySiteConfig();
                 renderCart();
@@ -2252,7 +2762,6 @@
 
         let applyingRemote = false;
 
-        // Guardar en Firestore cada vez que se ejecuta saveData()
         window.zatoCloudSave = async (localKey, value) => {
             if (applyingRemote) return;
             const docName = CLOUD_MAP[localKey];
@@ -2267,7 +2776,6 @@
             }
         };
 
-        // Escuchar cambios en tiempo real desde Firestore para todos los dispositivos
         Object.entries(CLOUD_MAP).forEach(([localKey, docName]) => {
             onSnapshot(
                 doc(db, 'zato_store', docName),
